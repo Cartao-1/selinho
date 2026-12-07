@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Cartão Fidelidade</title>
+<meta name="theme-color" content="#C4D5EE" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="client.js"></script>
+<script>if(typeof window.supa==="undefined"){window.supa=null;document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;z-index:9999;left:0;right:0;top:0;padding:12px 16px;background:#b3261e;color:#fff;font:600 14px system-ui;text-align:center";d.textContent="Faltam os arquivos config.js e client.js no site. Envie os dois para o GitHub, na mesma pasta do login.html.";document.body.appendChild(d)})}</script>
+<style>
+  :root {
+    --ink: #111;
+    --bg-top: #C4D5EE;
+    --bg-bottom: #8FAAD3;
+    --card: #5B7FB5;
+    --white: #fff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html {
+    background: var(--bg-bottom);
+    touch-action: pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%) fixed;
+    color: var(--ink);
+    font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    overscroll-behavior: none;
+    touch-action: pan-y;
+  }
+  input, button { font-family: inherit; touch-action: manipulation; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Coluna mobile centralizada (390–430px), igual ao quadro de referência */
+  .screen {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 600px) { .screen { max-width: 390px; } }
+
+  /* ───────── Logo animada ───────── */
+  .logo3d { position: relative; animation: spin 6s ease-in-out infinite alternate; }
+  .logo3d img { display: block; width: 100%; height: auto; }
+  @keyframes spin {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+  .stage { display: flex; justify-content: center; padding: 8px 0 20px; }
+
+  /* ───────── Slots (círculos do cartão) ───────── */
+  .slot {
+    aspect-ratio: 1; border-radius: 50%; background: var(--white);
+    position: relative; display: flex; align-items: center; justify-content: center;
+    font: 600 15px 'Montserrat', sans-serif; color: var(--ink);
+  }
+  .fill {
+    position: absolute; inset: 0; border-radius: 50%; background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    transform: scale(0); opacity: 0;
+  }
+  .heart-cell { aspect-ratio: 1; position: relative; }
+  .heart-cell > svg.base { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .heart-cell .fill { background: transparent; border-radius: 0; flex-direction: column; }
+  .heart-cell .fill svg.hb { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .heart-cell .fill span {
+    position: relative; color: #fff; font: 700 9px 'Montserrat', sans-serif;
+    letter-spacing: .06em; margin-top: -2px;
+  }
+
+  /* ───────── TELA 1 · Entrar com CPF ───────── */
+  #viewLogin { padding: calc(16px + env(safe-area-inset-top, 0px)) 24px 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+  .topbar .handle { font: 700 17px 'Montserrat', sans-serif; }
+  .topbar .actions { display: flex; gap: 16px; }
+  .profile { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .avatar {
+    width: 88px; height: 88px; border-radius: 50%; padding: 3px;
+    background: linear-gradient(135deg, #111, #fff);
+  }
+  .avatar > div {
+    width: 100%; height: 100%; border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .stat span { font-size: 12px; font-weight: 500; }
+  .bio { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .bio strong { font: 700 14px 'Montserrat', sans-serif; }
+  .bio span { font-size: 13px; line-height: 1.4; }
+  .lookup { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .lookup input {
+    height: 48px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 12px;
+    background: #fff; font: 500 16px 'Montserrat', sans-serif; color: var(--ink); outline: none; width: 100%;
+  }
+  .lookup input::placeholder { color: #8a8a8a; }
+  .lookup input:focus-visible { box-shadow: 0 0 0 3px rgba(17,17,17,.25); }
+  .lookup button {
+    height: 48px; border: 0; border-radius: 12px; background: var(--ink); color: #fff;
+    font: 600 15px 'Montserrat', sans-serif; transition: transform .15s ease, opacity .15s ease;
+  }
+  .lookup button:active { transform: scale(.985); }
+  .lookup button:disabled { opacity: .7; cursor: default; }
+  .lookup-err { min-height: 0; font-size: 13px; font-weight: 500; line-height: 1.4; }
+  .ctas { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .cta {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 54px; border-radius: 999px; text-decoration: none; color: #fff;
+    font: 600 16px 'Montserrat', sans-serif;
+    box-shadow: 0 8px 18px rgba(25,45,85,.25); transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 12px 22px rgba(25,45,85,.3); }
+  .cta:active { transform: scale(.98); }
+  .cta:focus-visible { outline: 3px solid #111; outline-offset: 3px; }
+  .cta.agenda { background: #111; }
+  .cta.fale { background: #fff; color: #111; }
+  .cta.insta { background: linear-gradient(95deg, #6a3fc4 0%, #c9297a 55%, #d9532c 100%); }
+  .demo-grid { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .demo-grid { margin-bottom: 24px; }
+
+  /* Animação decorativa de 10s (selinhos entrando e coração no fim) */
+  .f { animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: ease-out; }
+  @keyframes p0{0%,4%{transform:scale(0);opacity:0}9%{transform:scale(1.25);opacity:1}13%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p1{0%,9%{transform:scale(0);opacity:0}14%{transform:scale(1.25);opacity:1}18%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p2{0%,14%{transform:scale(0);opacity:0}19%{transform:scale(1.25);opacity:1}23%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p3{0%,19%{transform:scale(0);opacity:0}24%{transform:scale(1.25);opacity:1}28%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p4{0%,24%{transform:scale(0);opacity:0}29%{transform:scale(1.25);opacity:1}33%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p5{0%,36%{transform:scale(0);opacity:0}41%{transform:scale(1.25);opacity:1}45%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p6{0%,41%{transform:scale(0);opacity:0}46%{transform:scale(1.25);opacity:1}50%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p7{0%,46%{transform:scale(0);opacity:0}51%{transform:scale(1.25);opacity:1}55%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  @keyframes p8{0%,54%{transform:scale(0);opacity:0}59%{transform:scale(1.25);opacity:1}63%{transform:scale(1);opacity:1}92%{transform:scale(1);opacity:1}96%,100%{transform:scale(0);opacity:0}}
+  .f0{animation-name:p0}.f1{animation-name:p1}.f2{animation-name:p2}.f3{animation-name:p3}.f4{animation-name:p4}
+  .f5{animation-name:p5}.f6{animation-name:p6}.f7{animation-name:p7}.f8{animation-name:p8}
+  @keyframes pulse{0%,62%{transform:scale(1)}66%{transform:scale(1.12)}70%,100%{transform:scale(1)}}
+  .hb-pulse { animation: pulse 10s infinite; transform-origin: center; }
+
+  /* ───────── TELA 2 · Meu cartão ───────── */
+  #viewCard { padding: calc(48px + env(safe-area-inset-top, 0px)) 24px calc(40px + env(safe-area-inset-bottom, 0px)); gap: 24px; }
+  .hello { font-size: 14px; }
+  .name { margin: 2px 0 0; font: 700 28px/1.15 'Montserrat', sans-serif; overflow-wrap: anywhere; }
+  .loyalty {
+    background: var(--card); border-radius: 28px; padding: 24px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .loyalty-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .loyalty-head .t { font: 700 12px 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+  .loyalty-head .c { font-size: 14px; font-weight: 600; }
+  .card-grid { display: grid; gap: 16px; }
+  .card-grid.cols-4, .card-grid.cols-5 { gap: 10px; }
+  .card-grid .slot { font-size: 15px; }
+  .card-grid.cols-5 .slot { font-size: 13px; }
+  .card-grid .fill.on { transform: scale(1); opacity: 1; animation: pop .45s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  @keyframes pop { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.2);opacity:1} 100%{transform:scale(1);opacity:1} }
+  .infobox { background: #fff; border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+  .infobox .h { font: 700 16px 'Montserrat', sans-serif; }
+  .infobox .p { font-size: 14px; line-height: 1.5; }
+  .infobox .small { font-size: 12px; line-height: 1.4; color: #444; margin-top: 6px; }
+  .infobox .btns { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .pill {
+    display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none;
+    min-height: 56px; padding: 10px 20px; border-radius: 999px; border: 2px solid var(--ink);
+    font: 600 15px/1.25 'Montserrat', sans-serif; transition: transform .15s ease;
+  }
+  .pill:active { transform: scale(.985); }
+  .pill.solid { background: var(--ink); color: #fff; }
+  .pill.ghost { background: transparent; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stats .stat { background: #fff; border-radius: 20px; padding: 14px 4px; }
+  .stats .stat b { font: 700 28px/1 'Montserrat', sans-serif; }
+  .credit { text-align: center; font-size: 12px; font-weight: 500; margin: 0; }
+  #viewLogin .credit { padding: 0 0 calc(18px + env(safe-area-inset-bottom, 0px)); margin-top: auto; }
+  .exit { margin-top: auto; height: 56px; font-size: 16px; }
+  .state-msg { text-align: center; font-size: 14px; font-weight: 500; padding: 8px 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo3d, .f, .hb-pulse { animation: none !important; }
+    .f.late { display: none; }
+    .f:not(.late) { transform: scale(1); opacity: 1; }
+    .card-grid .fill.on { animation: none; }
+  }
+</style>
+<style>.logo3d svg{display:block;width:46%;height:auto;margin:0 auto}</style>
+<style id="anim-css">
+/* Selo carimbando */
+.card-grid .fill.on{animation:stampIn .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0)*90ms + .25s)}
+@keyframes stampIn{0%{transform:scale(2.2) rotate(-25deg);opacity:0}55%{transform:scale(.88) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+.card-grid .fill.on::after{content:"";position:absolute;inset:0;border:3px solid var(--ink);border-radius:50%;opacity:0;animation:ripple .7s ease-out both;animation-delay:calc(var(--i,0)*90ms + .55s)}
+@keyframes ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.8);opacity:0}}
+/* Presente no último espaço */
+.slot.gift{font-size:22px}
+.card-grid.cols-5 .slot.gift{font-size:20px}
+.slot.gift .g{display:inline-block;animation:giftWiggle 2.6s ease-in-out infinite}
+@keyframes giftWiggle{0%,60%,100%{transform:rotate(0)}68%{transform:rotate(-14deg) scale(1.1)}76%{transform:rotate(12deg) scale(1.1)}84%{transform:rotate(-7deg)}92%{transform:rotate(4deg)}}
+.slot.gift .fill.on .g{animation:giftBounce 1.4s ease-in-out infinite 1s}
+@keyframes giftBounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-22%) scale(1.15)}60%{transform:translateY(0) scale(.95)}}
+.slot.gift.ready{cursor:pointer;animation:glow 1.8s ease-out infinite 1.4s}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(255,201,60,.85)}100%{box-shadow:0 0 0 18px rgba(255,201,60,0)}}
+.demo .slot.gift.done span{font-size:inherit}
+.demo .slot.gift.done span::after{content:none}
+/* Entrada da página */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.stats .stat,.loyalty,.infobox,.exit,.pill{animation:fadeUp .6s cubic-bezier(.2,.8,.2,1) backwards}
+.stats .stat:nth-child(2){animation-delay:.08s}.stats .stat:nth-child(3){animation-delay:.16s}
+.loyalty{animation-delay:.2s}.infobox{animation-delay:.5s}
+.pill:hover{transform:translateY(-2px)}
+/* Confete */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.confetti i{position:absolute;width:8px;height:12px;border-radius:2px;animation:confetti 1.6s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes confetti{0%{transform:translate(0,0) rotate(0);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 220px)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion: reduce){
+  .card-grid .fill.on,.card-grid .fill.on::after,.slot.gift .g,.slot.gift.ready,.stats .stat,.loyalty,.infobox,.exit,.pill{animation:none!important}
+  .card-grid .fill.on{transform:scale(1);opacity:1}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ TELA 1 · ENTRAR COM CPF ══════════ -->
+<main class="screen" id="viewLogin">
+  <div class="topbar" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    <span class="handle" id="handleText"></span>
+    <span class="actions">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 19a2 2 0 004 0"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+    </span>
+  </div>
+
+  <div class="profile">
+    <div class="avatar"><div><div class="logo3d" style="width:60px" data-logo></div></div></div>
+    <div class="stat"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#111" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg><span>selinhos</span></div>
+    <div class="stat"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#111" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg><span>atendimentos</span></div>
+    <div class="stat"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#111" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg><span>presente</span></div>
+  </div>
+
+  <div class="bio">
+    <strong id="bioTitle">Cartão Fidelidade</strong>
+    <span>A cada atendimento, um selinho.<br /><span id="bioLabel">Digite seu CPF para ver seu cartão:</span></span>
+  </div>
+
+  <div class="lookup">
+    <label for="cpf" class="sr-only">Seu CPF</label>
+    <input id="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" />
+    <button type="button" id="btnLookup">Ver meu cartão</button>
+    <div class="lookup-err" id="lookupErr" role="alert" aria-live="polite"></div>
+  </div>
+
+  <nav class="ctas" aria-label="Contato">
+    <a id="ctaAgenda" class="cta agenda" href="#" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></svg><span>Agende agora</span></a>
+    <a id="ctaFale" class="cta fale" href="#" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 01-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1121 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span>Fale conosco</span></a>
+    <a id="ctaInsta" class="cta insta" href="#" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7h.01"/></svg><span>Instagram</span></a>
+  </nav>
+
+  <section class="loyalty demo" aria-label="Como funciona o cartão">
+    <div class="loyalty-head"><span class="t">Como funciona</span><span class="c" id="demoCount"></span></div>
+    <div class="card-grid cols-5" id="demoGrid" aria-hidden="true"></div>
+    <p class="demo-gift" id="demoGift"></p>
+  </section>
+  <p class="foot" id="footClient"></p>
+  <p class="credit">Feito com <a href="index.html" style="color:inherit">Selinho</a></p>
+</main>
+
+<!-- ══════════ TELA 2 · MEU CARTÃO (renderizada via JS) ══════════ -->
+<main class="screen hidden" id="viewCard" aria-live="polite"></main>
+<main class="screen hidden" id="viewOff" style="padding:0 24px"></main>
+
+<script>
+// Bloqueia o gesto de "puxar pra baixo" que recarrega a página no navegador do celular
+let __touchStartY = 0;
+document.addEventListener('touchstart', (e) => {
+  __touchStartY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  const touchY = e.touches[0].clientY;
+  const scrollTop = window.scrollY || document.documentElement.scrollTop;
+  if (scrollTop <= 0 && touchY > __touchStartY) {
+    e.preventDefault();
+  }
+}, { passive: false });
+</script>
+
+<script>
+// ── Dados públicos do negócio (somente leitura, via funções seguras do banco) ──
+// O visitante nunca acessa tabelas: só consegue pedir o cartão de UM cpf deste negócio.
+const SLUG = (new URLSearchParams(location.search).get("s") || "").toLowerCase();
+let PUBLIC = null;
+let _readyRes; const ready = new Promise((r) => (_readyRes = r));
+const THEMES = {
+  azul:    { top: "#C4D5EE", bottom: "#8FAAD3", card: "#5B7FB5" },
+  rosa:    { top: "#F6D5E3", bottom: "#E59BBB", card: "#C65C8E" },
+  lilas:   { top: "#E1D5F5", bottom: "#B59BE0", card: "#7A5AB8" },
+  verde:   { top: "#D3EBD9", bottom: "#8FC9A0", card: "#4E9468" },
+  dourado: { top: "#F2E3C6", bottom: "#D9B67A", card: "#A9803F" },
+  grafite: { top: "#D9DCE3", bottom: "#9AA1B1", card: "#4B5367" },
+};
+function applyTheme() {
+  const t = THEMES[config.theme] || THEMES.azul, r = document.documentElement.style;
+  r.setProperty("--bg-top", t.top); r.setProperty("--bg-bottom", t.bottom); r.setProperty("--card", t.card);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.top;
+}
+async function dbGet(key) {
+  await ready;
+  if (key === "loyalty_config") return PUBLIC.config && Object.keys(PUBLIC.config).length ? PUBLIC.config : null;
+  const { data, error } = await supa.rpc("public_get", { p_slug: SLUG, p_key: key });
+  if (error) throw error;
+  return data;
+}
+function showOff(title, text) {
+  ["viewLogin", "viewCard"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+  const v = document.getElementById("viewOff");
+  v.innerHTML = `<div class="infobox" style="margin-top:20vh"><span class="h">${title}</span><span class="p">${text}</span></div>`;
+  v.classList.remove("hidden");
+}
+async function boot() {
+  if (!supa) return;
+  if (!SLUG) return showOff("Cartão não encontrado", "O link está incompleto. Peça o link correto para o seu salão ou loja.");
+  const { data, error } = await supa.rpc("public_business", { p_slug: SLUG });
+  if (error) return showOff("Não foi possível abrir", "Verifique sua internet e tente de novo.");
+  if (!data) return showOff("Cartão não encontrado", "Esse endereço não existe. Confira o link com o estabelecimento.");
+  if (!data.active) return showOff(esc(data.name || "Cartão fidelidade"), "Este cartão está temporariamente indisponível. Fale com o estabelecimento.");
+  PUBLIC = data; _readyRes();
+  loadConfig();
+}
+
+let config = {
+  businessName: "Meu negócio",
+  stampsNeeded: 10,
+  reward: "Um atendimento grátis",
+  whatsapp: "",
+  agendaLink: "",
+  instagram: "",
+  description: "A cada atendimento você ganha um selo no seu cartão. Ao completar todos os selos, você ganha a recompensa.",
+  texts: {
+    eyebrowAdmin: "Painel",
+    eyebrowClient: "Cartão Fidelidade",
+    lookupLabelAdmin: "Digite o CPF do cliente",
+    lookupLabelClient: "Digite seu CPF para ver seu cartão",
+    newClientNote: "Cliente novo! Adicione um nome (opcional) e o primeiro selo.",
+    inviteTitle: "Você ainda não tem cadastro 💫",
+    inviteButton: "Gostaria de participar? Clique aqui e agende seu primeiro atendimento",
+    inviteAgendaButton: "Agendar meu primeiro atendimento",
+    inviteFallback: "Fale com a gente para agendar seu primeiro atendimento e começar a participar!",
+    footerAdmin: "Seus dados são salvos em tempo real.",
+    footerClient: "Seus dados estão salvos com segurança.",
+  },
+};
+
+// ── Utilitários ──
+const $ = (id) => document.getElementById(id);
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function formatCPF(v) { return (v || "").replace(/\D/g, ""); }
+function formatDisplayCPF(cpf) {
+  if (!cpf || cpf.length !== 11) return cpf;
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+function maskCPF(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  let out = digits;
+  if (digits.length > 9) out = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+  else if (digits.length > 6) out = digits.replace(/(\d{3})(\d{3})(\d{1,3})/, "$1.$2.$3");
+  else if (digits.length > 3) out = digits.replace(/(\d{3})(\d{1,3})/, "$1.$2");
+  return out;
+}
+
+// ── Peças visuais reutilizáveis ──
+const HEART_PATH = "M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z";
+const CHECK_SVG = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
+// Colunas do cartão: 3 (como na referência) sempre que o total permitir
+function colsFor(n) {
+  if (n % 3 === 0 || n <= 3) return 3;
+  if (n % 4 === 0) return 4;
+  if (n % 5 === 0) return 5;
+  return 3;
+}
+
+// ── Configuração ──
+async function loadConfig() {
+  try {
+    const val = await dbGet("loyalty_config");
+    if (val) {
+      config = { ...config, ...val, texts: { ...config.texts, ...(val.texts || {}) } };
+    }
+  } catch (e) {
+    console.error("Erro ao carregar configuração:", e);
+  }
+  applyConfigToLogin();
+}
+
+function applyConfigToLogin() {
+  applyTheme();
+  document.querySelectorAll("[data-logo]").forEach((el) => (el.innerHTML = logoInner()));
+  document.title = `${config.texts.eyebrowClient} — ${config.businessName}`;
+  $("bioTitle").textContent = `${config.businessName} | ${config.texts.eyebrowClient}`;
+  const label = (config.texts.lookupLabelClient || "").trim();
+  $("bioLabel").textContent = label ? (/[:.!?]$/.test(label) ? label : label + ":") : "Digite seu CPF para ver seu cartão:";
+  $("handleText").textContent = config.businessName;
+  applyContactLinks();
+  $("footClient").textContent = config.texts.footerClient;
+  startDemo();
+}
+
+// Cartão de exemplo: usa a quantidade de selos e a recompensa do cadastro
+let demoTimer;
+function startDemo() {
+  const total = Math.max(2, parseInt(config.stampsNeeded, 10) || 10);
+  const grid = $("demoGrid");
+  grid.innerHTML = Array.from({ length: total }, (_, i) => i === total - 1
+    ? `<div class="slot gift"><span class="g">🎁</span></div>`
+    : `<div class="slot"><span>${i + 1}</span></div>`).join("");
+  $("demoCount").textContent = `${total} selinhos`;
+  $("demoGift").textContent = `🎁 Presente: ${config.reward}`;
+  clearInterval(demoTimer);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let n = 0;
+  demoTimer = setInterval(() => {
+    n = (n + 1) % (total + 4);
+    [...grid.children].forEach((c, i) => c.classList.toggle("done", i < n));
+  }, 550);
+}
+
+// ── Animações extras: números subindo e confete quando o cartão completa ──
+function burstConfetti(origin) {
+  const r = origin.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const colors = ["#ff5a8a", "#ffc93c", "#4f86f7", "#37c98b", "#a45bf0", "#ff8a3d"];
+  const wrap = document.createElement("div"); wrap.className = "confetti";
+  for (let i = 0; i < 36; i++) {
+    const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 160;
+    p.style.cssText = `left:${cx}px;top:${cy}px;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 60}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 120}ms`;
+    wrap.appendChild(p);
+  }
+  document.body.appendChild(wrap); setTimeout(() => wrap.remove(), 2300);
+}
+function afterCardRender(customer) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".stats .stat b").forEach((el) => {
+    const n = parseInt(el.textContent, 10); if (!(n > 0) || n > 9999) return;
+    const t0 = performance.now();
+    (function tick(t) { const k = Math.min(1, (t - t0) / 800); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);
+  });
+  const gift = document.querySelector(".slot.gift.ready");
+  if (gift) {
+    const total = Math.max(2, parseInt(config.stampsNeeded, 10) || 10);
+    setTimeout(() => burstConfetti(gift), total * 90 + 700);
+    gift.addEventListener("click", () => burstConfetti(gift));
+  }
+}
+const _renderCustomer = renderCustomer;
+renderCustomer = function (customer) { _renderCustomer(customer); try { afterCardRender(customer); } catch (e) {} };
+
+// ── Botões de contato (usam os dados cadastrados no sistema do salão) ──
+function creditHtml() {
+  return `<p class="credit">Feito com <a href="index.html" style="color:inherit">Selinho</a></p>`;
+}
+
+function applyContactLinks() {
+  document.querySelector("#viewLogin .credit").outerHTML = creditHtml();
+  const user = (config.salonInstagram || "").replace(/^@/, "").trim();
+  const phone = (config.whatsapp || "").replace(/\D/g, "");
+  const wa = (msg) => phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : (user ? `https://ig.me/m/${encodeURIComponent(user)}` : "");
+  const setLink = (id, href) => { const el = $(id); if (href) { el.href = href; el.classList.remove("hidden"); } else el.classList.add("hidden"); };
+  setLink("ctaAgenda", (config.agendaLink || "").trim() || wa("Olá! Gostaria de agendar um atendimento."));
+  setLink("ctaFale", wa("Olá! Gostaria de falar com vocês."));
+  setLink("ctaInsta", user ? `https://www.instagram.com/${encodeURIComponent(user)}/` : "");
+}
+
+// ── Busca do cartão ──
+async function handleLookup() {
+  const cpf = formatCPF($("cpf").value);
+  const err = $("lookupErr");
+  err.textContent = "";
+  if (!cpf) { $("cpf").focus(); return; }
+
+  const btn = $("btnLookup");
+  btn.disabled = true;
+  btn.textContent = "Carregando…";
+
+  let customer;
+  try {
+    const val = await dbGet(`loyalty_customer_${cpf}`);
+    customer = val || { cpf, name: "", stamps: 0, redeemed: 0, isNew: true, lastStampDate: null };
+  } catch (e) {
+    console.error(e);
+    err.textContent = "Não foi possível conectar ao banco de dados. Tente novamente.";
+    btn.disabled = false;
+    btn.textContent = "Ver meu cartão";
+    return;
+  }
+
+  btn.disabled = false;
+  btn.textContent = "Ver meu cartão";
+  showCardView(customer);
+}
+
+function showCardView(customer) {
+  $("viewLogin").classList.add("hidden");
+  const view = $("viewCard");
+  view.classList.remove("hidden");
+  renderCustomer(customer);
+  window.scrollTo(0, 0);
+}
+
+function logoInner() {
+  return config.logo
+    ? `<img src="${esc(config.logo)}" alt="${esc(config.businessName)}" />`
+    : `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(config.businessName)}"><path fill="#111" d="${HEART_PATH}"/></svg>`;
+}
+function logoStage() {
+  return `<div class="stage"><div class="logo3d" style="width:170px">${logoInner()}</div></div>`;
+}
+
+function statsRow(selos, atendimentos, presentes) {
+  const item = (n, label) => `<div class="stat"><b>${esc(n)}</b><span>${label}</span></div>`;
+  return `<div class="stats">${item(selos, "selinhos")}${item(atendimentos, "atendimentos")}${item(presentes, presentes === 1 ? "presente" : "presentes")}</div>`;
+}
+
+function renderCustomer(customer) {
+  const view = $("viewCard");
+
+  // ── Cliente ainda sem cadastro: convite (mesma linguagem visual) ──
+  if (customer.isNew) {
+    const waLink = config.whatsapp
+      ? `https://wa.me/${encodeURIComponent(config.whatsapp)}?text=${encodeURIComponent("Olá! Vi o cartão fidelidade e gostaria de agendar meu primeiro atendimento para participar.")}`
+      : null;
+    const agendaLink = config.agendaLink || null;
+    const hasLink = waLink || agendaLink;
+    view.innerHTML = `
+      <div>${logoStage()}</div>
+      <div class="infobox">
+        <span class="h">${esc(config.texts.inviteTitle)}</span>
+        <span class="p">${esc(config.description)}</span>
+        <span class="p">Ao completar ${esc(config.stampsNeeded)} selos você ganha: <strong>${esc(config.reward)}</strong>.</span>
+        ${hasLink ? `<div class="btns">
+          ${waLink ? `<a class="pill solid" href="${esc(waLink)}" target="_blank" rel="noopener">${esc(config.texts.inviteButton)}</a>` : ""}
+          ${agendaLink ? `<a class="pill ghost" href="${esc(agendaLink)}" target="_blank" rel="noopener">${esc(config.texts.inviteAgendaButton)}</a>` : ""}
+        </div>` : `<span class="p" style="margin-top:8px">${esc(config.texts.inviteFallback)}</span>`}
+      </div>
+      <button type="button" class="pill ghost exit" onclick="resetLookup()">Sair</button>
+    ${creditHtml()}
+    `;
+    return;
+  }
+
+  // ── Cartão do cliente ──
+  const total = Math.max(2, parseInt(config.stampsNeeded, 10) || 10);
+  const stamps = Math.min(customer.stamps || 0, total);
+  const missing = total - stamps;
+  const complete = missing === 0;
+  const cols = colsFor(total);
+
+  let slots = "";
+  for (let i = 0; i < total; i++) {
+    const filled = i < stamps;
+    const style = `style="--i:${i}"`;
+    if (i === total - 1) {
+      // Último espaço: presente 🎁
+      slots += `<div class="slot gift${complete ? " ready" : ""}">${filled ? `<div class="fill on" ${style}><span class="g">🎁</span></div>` : `<span class="g">🎁</span>`}</div>`;
+    } else {
+      slots += `<div class="slot">${filled ? `<div class="fill on" ${style}>${CHECK_SVG(cols > 3 ? 20 : 24)}</div>` : i + 1}</div>`;
+    }
+  }
+
+  const redeemed = Number(customer.redeemed) || 0;
+  // Total de atendimentos: selinhos atuais + os dos cartões já resgatados
+  const atendimentos = redeemed * total + (Number(customer.stamps) || 0);
+  const headline = complete
+    ? "Cartão completo!"
+    : (missing === 1 ? "Falta 1 selinho" : `Faltam ${missing} selinhos`);
+  const body = complete
+    ? "Seu presente está te esperando."
+    : "Ao completar o cartão, o presente é seu.";
+  const extra = [
+    config.reward ? `Presente: ${esc(config.reward)}` : "",
+    redeemed > 0 ? `Já resgatados: ${redeemed}` : "",
+  ].filter(Boolean).join(" · ");
+
+  view.innerHTML = `
+    <div>${logoStage()}</div>
+    <div>
+      <span class="hello">Olá,</span>
+      <h1 class="name">${esc(customer.name || formatDisplayCPF(customer.cpf))}</h1>
+    </div>
+    ${statsRow(stamps, atendimentos, redeemed)}
+    <div class="loyalty">
+      <div class="loyalty-head">
+        <span class="t">Seu cartão</span>
+        <span class="c">${stamps} de ${total}</span>
+      </div>
+      <div class="card-grid cols-${cols}" style="grid-template-columns:repeat(${cols},1fr)" role="img"
+           aria-label="${stamps} de ${total} selinhos no cartão">${slots}</div>
+    </div>
+    <div class="infobox">
+      <span class="h">${headline}</span>
+      <span class="p">${body}</span>
+      ${extra ? `<span class="small">${extra}</span>` : ""}
+    </div>
+    ${customer.qr ? `<div class="infobox" style="align-items:center;text-align:center">
+      <span class="h">Seu QR code</span>
+      <span class="p">Mostre este QR para ser carimbado mais rápido.</span>
+      <div id="myQr" style="background:#fff;padding:10px;border-radius:12px;margin-top:8px;line-height:0"></div>
+    </div>` : ""}
+    <button type="button" class="pill ghost exit" onclick="resetLookup()">Sair</button>
+    ${creditHtml()}
+  `;
+  if (customer.qr && window.QRCode && $("myQr")) {
+    try { new QRCode($("myQr"), { text: new URL("painel.html?c=" + encodeURIComponent(customer.qr), location.href).href, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { console.error(e); }
+  }
+}
+
+function resetLookup() {
+  $("cpf").value = "";
+  $("lookupErr").textContent = "";
+  $("viewCard").classList.add("hidden");
+  $("viewCard").innerHTML = "";
+  $("viewLogin").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+// ── Eventos ──
+const cpfInput = $("cpf");
+cpfInput.addEventListener("input", (e) => { e.target.value = maskCPF(e.target.value); });
+cpfInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLookup(); });
+$("btnLookup").addEventListener("click", handleLookup);
+
+boot();
+</script>
+<style>
+  #viewLogin { padding-left: 20px; padding-right: 20px; }
+  .topbar .handle { font-size: 20px; }
+  .profile { margin-top: 16px; gap: 8px; }
+  .avatar { width: 104px; height: 104px; flex-shrink: 0; }
+  .avatar .logo3d { width: 72px !important; }
+  .stat svg { width: 38px; height: 38px; }
+  .stat span { font-size: 13px; font-weight: 600; }
+  .bio { margin-top: 16px; gap: 6px; }
+  .bio strong { font-size: 18px; line-height: 1.3; }
+  .bio span { font-size: 16px; line-height: 1.5; }
+  .lookup { margin-top: 18px; gap: 10px; }
+  .lookup input { height: 60px; font-size: 20px; text-align: center; border-radius: 18px; }
+  .lookup button { height: 60px; font-size: 18px; border-radius: 18px; }
+  .lookup-err { font-size: 15px; }
+  .ctas { margin-top: 12px; gap: 12px; }
+  .cta { min-height: 62px; font-size: 18px; }
+  .loyalty.demo { margin-top: 24px; padding: 20px; gap: 16px; box-shadow: 0 10px 24px rgba(25,45,85,.25); }
+  .demo .loyalty-head, .demo-gift { color: #fff; }
+  .demo .loyalty-head .t { font-size: 13px; }
+  .demo .card-grid { grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 320px; width: 100%; margin: 0 auto; }
+  .demo .slot span { color: #345; font-size: 14px; }
+  .demo .slot, .demo .heart-cell { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .25s; }
+  .demo .slot.done { background: #111; transform: scale(1.06); }
+  .demo .slot.done span { color: #fff; font-size: 0; }
+  .demo .slot.done span::after { content: "✓"; font-size: 20px; }
+  .demo .heart-cell path { transition: fill .25s; }
+  .demo .heart-cell.done { transform: scale(1.18); }
+  .demo .heart-cell.done path { fill: #111; }
+  .demo-gift { margin: 0; text-align: center; font-size: 15px; font-weight: 600; }
+  .foot { text-align: center; font-size: 12px; margin: 20px 20px 6px; }
+  .credit { font-size: 13px; }
+  .stats .stat span { font-size: 12px; }
+  .hello { font-size: 17px; } .name { font-size: 32px; }
+  .infobox .p { font-size: 16px; } .infobox .small { font-size: 14px; }
+  .avatar.has-story { background: linear-gradient(45deg, #f9a03f, #d9297a 55%, #7b3fd1); cursor: pointer; padding: 4px; }
+  .avatar.has-story > div { border: 3px solid #fff; }
+  @media (max-width: 360px) { .avatar { width: 84px; height: 84px; } .avatar .logo3d { width: 56px !important; } .stat span { font-size: 11px; } }
+</style>
+<style id="story-css">
+  .sv, .sv * { box-sizing: border-box; }
+  .sv { position: fixed; inset: 0; z-index: 1000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Montserrat', system-ui, sans-serif; color: #fff; }
+  .sv-stage { position: relative; width: min(100vw, 430px, 56.25vh); width: min(100vw, 430px, 56.25dvh); aspect-ratio: 9 / 16; overflow: hidden; flex-shrink: 0; user-select: none; -webkit-user-select: none; }
+  .sv-stage > img, .sv-stage > canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .sv-stage > img { pointer-events: none; }
+  .sv-top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 28px; background: linear-gradient(rgba(0,0,0,.6), transparent); }
+  .sv-bars { display: flex; gap: 4px; }
+  .sv-bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .sv-bars b { display: block; height: 100%; width: 0; background: #fff; }
+  .sv-head { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; }
+  .sv button { border: 0; background: transparent; color: #fff; font: 600 15px 'Montserrat', system-ui, sans-serif; padding: 10px 14px; cursor: pointer; width: auto; }
+  .sv .sv-tap { position: absolute; z-index: 1; top: 0; bottom: 0; padding: 0; }
+  .sv .sv-prev { left: 0; width: 33%; }
+  .sv .sv-next { right: 0; width: 67%; }
+  .sv-link { position: absolute; z-index: 2; transform: translate(-50%, -50%); max-width: 85%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff; color: #1559c9; border-radius: 12px; padding: 11px 16px; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .sv-bottom { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .sv .sv-pill { background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.5); border-radius: 999px; }
+  .sv [hidden] { display: none !important; }
+</style>
+<script>
+// ── Stories: lista em "loyalty_stories"; cada música fica em chave própria. Somem após 24 horas ──
+const STORY_KEY = "loyalty_stories";
+const STORY_LIFE = 24 * 60 * 60 * 1000;
+const audioKey = (id) => `loyalty_story_audio_${id}`;
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==";
+const musicCache = {};
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+
+async function readStories() {
+  const list = await dbGet(STORY_KEY);
+  return (Array.isArray(list) ? list : []).filter((s) =>
+    s && String(s.image).startsWith("data:image/jpeg;base64,") && Date.now() - s.createdAt < STORY_LIFE);
+}
+// "loyalty_stories_ver" é um aviso bem pequeno: só quando ele muda os stories são baixados de novo
+const VER_KEY = "loyalty_stories_ver";
+async function saveStories(list) {
+  await dbSet(STORY_KEY, list);
+  try { await dbSet(VER_KEY, { v: Date.now() }); } catch (e) { console.error(e); }
+}
+// Atualiza sozinho: confere a cada 5 s e ao voltar para a página; tira os que passaram de 24 h
+function watchStories(onChange) {
+  let all = [], ver = null, shown = "", busy = false;
+  async function check() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const note = await dbGet(VER_KEY), now = note ? note.v : 0;
+      if (now !== ver) { all = await readStories(); ver = now; }
+    } catch (e) { console.error(e); }
+    busy = false;
+    const alive = all.filter((s) => Date.now() - s.createdAt < STORY_LIFE);
+    const ids = alive.map((s) => s.id).join();
+    if (ids === shown) return;
+    shown = ids;
+    // fecha a tela de story se algum que está nela foi apagado ou venceu
+    const open = document.querySelector(".sv:not(.ed)");
+    if (open && open.storyIds.some((id) => !alive.some((s) => s.id === id))) open.closeViewer();
+    onChange(alive);
+  }
+  setInterval(check, 20000);
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  check();
+}
+
+// Carrega as músicas antes do toque (o iPhone só toca som logo após um toque)
+async function loadMusic(list) {
+  await Promise.all(list.filter((s) => s.music && !musicCache[s.id]).map(async (s) => {
+    try {
+      const v = await dbGet(audioKey(s.id));
+      if (v && String(v.audio).startsWith("data:audio/wav;base64,")) musicCache[s.id] = v.audio;
+    } catch (e) { console.error(e); }
+  }));
+}
+
+// Tela cheia estilo Instagram: toque à direita avança, à esquerda volta
+function openStoryViewer(list, onDelete) {
+  if (!list.length || document.querySelector(".sv")) return;
+  const el = document.createElement("div");
+  el.className = "sv";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Stories");
+  el.innerHTML = `<div class="sv-stage"><img alt="Story">
+    <div class="sv-top"><div class="sv-bars">${list.map(() => "<i><b></b></i>").join("")}</div>
+      <div class="sv-head"><span class="sv-time"></span><button type="button" class="sv-close" aria-label="Fechar">✕</button></div></div>
+    <button type="button" class="sv-tap sv-prev" aria-label="Anterior"></button>
+    <button type="button" class="sv-tap sv-next" aria-label="Próximo"></button>
+    <a class="sv-link" target="_blank" rel="noopener" hidden></a>
+    <div class="sv-bottom"><button type="button" class="sv-pill sv-sound" hidden>🔊 Tocar música</button>
+      ${onDelete ? '<button type="button" class="sv-pill sv-del">Apagar este story</button>' : ""}</div></div>`;
+  document.body.appendChild(el);
+  const q = (s) => el.querySelector(s);
+  const bars = el.querySelectorAll(".sv-bars b");
+  const player = new Audio(SILENCE);
+  player.play().catch(() => {});
+  let i = 0, elapsed = 0, length = 5000, paused = false;
+  const timer = setInterval(() => {
+    if (paused || document.hidden) return;
+    elapsed += 50;
+    bars[i].style.width = Math.min(100, (elapsed / length) * 100) + "%";
+    if (elapsed >= length) show(i + 1);
+  }, 50);
+  function close() { clearInterval(timer); player.pause(); el.remove(); }
+  function sound() {
+    const id = list[i].id;
+    if (!musicCache[id]) return;
+    player.src = musicCache[id];
+    player.play().then(() => { q(".sv-sound").hidden = true; })
+      .catch((e) => { if (e.name === "NotAllowedError") q(".sv-sound").hidden = false; });
+  }
+  function show(n) {
+    if (n >= list.length) return close();
+    i = Math.max(0, n);
+    elapsed = 0;
+    bars.forEach((b, k) => { b.style.width = k < i ? "100%" : "0"; });
+    const s = list[i];
+    length = s.music ? Math.min(15, s.music) * 1000 : 6000;
+    player.pause();
+    q(".sv-sound").hidden = true;
+    q("img").src = s.image;
+    const a = q(".sv-link"), url = s.link && safeUrl(s.link.url);
+    a.hidden = !url;
+    if (url) {
+      a.href = url;
+      a.textContent = "🔗 " + (s.link.label || new URL(url).hostname);
+      a.style.left = Number(s.link.x) * 100 + "%";
+      a.style.top = Number(s.link.y) * 100 + "%";
+    }
+    const span = (ms) => ms < 3600000 ? `${Math.max(1, Math.floor(ms / 60000))} min` : `${Math.floor(ms / 3600000)} h`;
+    const age = Date.now() - s.createdAt;
+    q(".sv-time").textContent = `há ${span(age)} · some em ${span(STORY_LIFE - age)}` + (s.music ? " · ♫" : "");
+    if (s.music) {
+      if (musicCache[s.id]) sound();
+      else loadMusic([s]).then(() => { if (el.isConnected && list[i] === s) sound(); });
+    }
+  }
+  q(".sv-close").onclick = close;
+  q(".sv-prev").onclick = () => show(i - 1);
+  q(".sv-next").onclick = () => show(i + 1);
+  q(".sv-sound").onclick = sound;
+  q(".sv-link").onclick = () => setTimeout(close, 0);
+  if (onDelete) q(".sv-del").onclick = async () => {
+    paused = true; player.pause();
+    if (!confirm("Apagar este story?")) { paused = false; return; }
+    if (await onDelete(list[i].id)) close(); else paused = false;
+  };
+  el.storyIds = list.map((s) => s.id);
+  el.closeViewer = close;
+  show(0);
+}
+</script>
+<script>
+// Anel colorido na logo quando há story; aparece e some sozinho, sem atualizar a página
+(() => {
+  const avatar = document.querySelector("#viewLogin .avatar");
+  let list = [];
+  const open = () => openStoryViewer(list.filter((s) => Date.now() - s.createdAt < STORY_LIFE));
+  avatar.addEventListener("click", open);
+  avatar.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  watchStories((alive) => {
+    list = alive;
+    const has = list.length > 0;
+    avatar.classList.toggle("has-story", has);
+    for (const [name, value] of [["role", "button"], ["tabindex", "0"], ["aria-label", "Ver stories"]])
+      has ? avatar.setAttribute(name, value) : avatar.removeAttribute(name);
+    loadMusic(list);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Painel — Selinho</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script id="theme-boot">
+// Cores do painel: seguem o tema escolhido em Ajustes. Roda cedo para não piscar azul antes de trocar.
+window.SELINHO_THEMES = {
+  azul:    { label: "Azul",    top: "#C4D5EE", bottom: "#8FAAD3", card: "#5B7FB5" },
+  rosa:    { label: "Rosa",    top: "#F6D5E3", bottom: "#E59BBB", card: "#C65C8E" },
+  lilas:   { label: "Lilás",   top: "#E1D5F5", bottom: "#B59BE0", card: "#7A5AB8" },
+  verde:   { label: "Verde",   top: "#D3EBD9", bottom: "#8FC9A0", card: "#4E9468" },
+  dourado: { label: "Dourado", top: "#F2E3C6", bottom: "#D9B67A", card: "#A9803F" },
+  grafite: { label: "Grafite", top: "#D9DCE3", bottom: "#9AA1B1", card: "#4B5367" },
+};
+(function () {
+  function hsl(hex) {
+    var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) {
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function rgb(h, s, l) {
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    return [r + m, g + m, b + m];
+  }
+  function lum(c) { return c.map(function (v) { return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); })
+    .reduce(function (a, v, i) { return a + v * [.2126, .7152, .0722][i]; }, 0); }
+  function css(c) { return "rgb(" + c.map(function (v) { return Math.round(v * 255); }).join(",") + ")"; }
+  window.applyPanelTheme = function (id, remember) {
+    var t = window.SELINHO_THEMES[id] || window.SELINHO_THEMES.azul;
+    var hs = hsl(t.card), h = hs[0], s = hs[1], l = Math.min(hs[2], .42), brand = rgb(h, s, l);
+    // garante letra branca legível por cima do botão (contraste mínimo 4,5)
+    while (l > .18 && 1.05 / (lum(brand) + .05) < 4.5) { l -= .02; brand = rgb(h, s, l); }
+    var r = document.documentElement.style;
+    r.setProperty("--top", t.top); r.setProperty("--bottom", t.bottom);
+    r.setProperty("--brand", css(brand));
+    r.setProperty("--ink", css(rgb(h, Math.min(s, .35), .1)));
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (!m) { m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); }
+    m.content = t.bottom;
+    if (remember) { try { localStorage.setItem("selinho_theme", id); } catch (e) {} }
+  };
+  var saved = null; try { saved = localStorage.getItem("selinho_theme"); } catch (e) {}
+  window.applyPanelTheme(saved || "azul");
+})();
+</script>
+<style id="authhide">html{visibility:hidden}</style>
+<script src="config.js"></script>
+<script src="client.js"></script>
+<script>if(typeof window.supa==="undefined"){window.supa=null;document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;z-index:9999;left:0;right:0;top:0;padding:12px 16px;background:#b3261e;color:#fff;font:600 14px system-ui;text-align:center";d.textContent="Faltam os arquivos config.js e client.js no site. Envie os dois para o GitHub, na mesma pasta do login.html.";document.body.appendChild(d)})}</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html {
+    touch-action: pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    margin: 0;
+    background: #0F1626;
+    color: #EAF0FB;
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+    touch-action: pan-y;
+  }
+  input, button {
+    touch-action: manipulation;
+  }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 32px 20px; }
+  .logo { display: block; margin: 0 auto 18px auto; max-width: 190px; height: auto; }
+  .eyebrow {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    color: #8B96BA; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+  .eyebrow svg { color: #4F86F7; }
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    text-align: center;
+    font-size: 38px;
+    margin: 0 0 20px 0;
+    line-height: 1.05;
+  }
+  .ribbon {
+    height: 3px; width: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #4F86F7 15%, #5FD3F3 50%, #4F86F7 85%, transparent);
+    margin-bottom: 20px;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-bottom: 14px;
+  }
+  .toolbar button {
+    background: transparent; color: #8B96BA; font-size: 12px; display: flex; align-items: center; gap: 6px;
+    font-family: inherit; cursor: pointer; border: 1px solid #2A3555; border-radius: 8px; padding: 7px 10px;
+  }
+  .toolbar button:hover { color: #4F86F7; border-color: #4F86F7; }
+  .panel {
+    background: #1A2340; border: 1px solid #2A3555; border-radius: 14px;
+    padding: 16px; margin-bottom: 20px;
+  }
+  .panel .field { margin-bottom: 12px; }
+  label { font-size: 12px; color: #8B96BA; display: block; margin-bottom: 6px; }
+  input {
+    width: 100%;
+    background: #0F1626; border: 1px solid #2A3555; border-radius: 10px;
+    color: #EAF0FB; padding: 12px 14px; font-size: 16px; outline: none;
+    font-family: inherit;
+  }
+  input:focus { border-color: #4F86F7; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  .btn-gold {
+    width: 100%; background: linear-gradient(90deg, #4F86F7, #5FD3F3); color: #0F1626; font-weight: 600; border-radius: 10px;
+    padding: 13px 18px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-icon {
+    background: linear-gradient(90deg, #4F86F7, #5FD3F3); color: #0F1626; border-radius: 10px; width: 48px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    background: #1A2340; border: 1px solid #2A3555; border-radius: 18px;
+    padding: 20px; margin-top: 20px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .card-name { font-size: 12px; color: #8B96BA; }
+  .card-progress { font-size: 14px; color: #C7D3EE; margin-top: 2px; }
+  .redeemed { color: #5FD3F3; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .reset-redeemed {
+    background: transparent; border: none; color: #8B96BA; padding: 2px; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .reset-redeemed:hover { color: #5FD3F3; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .stamp {
+    aspect-ratio: 1; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    border: 2px solid #2A3555; font-size: 12px; color: #6f5f6c; font-weight: 500;
+    transition: all 0.25s ease;
+  }
+  .stamp.filled {
+    background: linear-gradient(135deg, #4F86F7, #5FD3F3); border-color: transparent; color: #0F1626;
+    box-shadow: 0 0 0 4px rgba(79,134,247,0.15);
+  }
+  .last-stamp { font-size: 12px; color: #8B96BA; margin-top: 10px; }
+  .note {
+    background: #1A2340; border: 1px solid #2A3555; border-radius: 10px;
+    padding: 12px 14px; font-size: 13px; color: #C7D3EE; margin-top: 16px;
+  }
+  .msg { text-align: center; font-size: 13px; color: #5FD3F3; margin-top: 14px; }
+  .link-btn {
+    background: transparent; color: #8B96BA; font-size: 12px; padding: 10px;
+    width: 100%; text-align: center; margin-top: 14px;
+  }
+  .footer { text-align: center; font-size: 10px; color: #6f5f6c; margin-top: 40px; }
+  .loading { text-align: center; padding: 40px 0; color: #8B96BA; font-size: 13px; }
+  .hidden { display: none; }
+  .stack > * + * { margin-top: 14px; }
+
+  .client-list { list-style: none; margin: 0; padding: 0; }
+  .client-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid #2A3555; gap: 10px;
+    cursor: pointer; border-radius: 8px; transition: background 0.15s ease;
+  }
+  .client-item:last-child { border-bottom: none; }
+  .client-item:hover, .client-item:active { background: rgba(79,134,247,0.08); }
+  .stamp-actions { display: flex; gap: 8px; }
+  .stamp-actions .btn-gold { flex: 1; margin: 0; }
+  .btn-remove {
+    flex: 1; background: transparent; color: #C7D3EE; font-weight: 600; border-radius: 10px;
+    padding: 13px 18px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid #2A3555;
+  }
+  .btn-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+  .edit-toggle {
+    background: transparent; border: 1px solid #2A3555; color: #8B96BA; border-radius: 8px;
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .edit-toggle:hover { color: #4F86F7; border-color: #4F86F7; }
+  .edit-form { background: #1A2340; border: 1px solid #2A3555; border-radius: 14px; padding: 16px; }
+  .edit-form .field:last-of-type { margin-bottom: 0; }
+  .edit-form .stamp-actions { margin-top: 14px; }
+  .client-info { min-width: 0; }
+  .client-name { font-size: 14px; font-weight: 600; color: #EAF0FB; }
+  .client-cpf { font-size: 11px; color: #8B96BA; margin-top: 1px; }
+  .client-meta { text-align: right; flex-shrink: 0; }
+  .client-last { font-size: 12px; color: #C7D3EE; }
+  .client-stamps { font-size: 11px; color: #5FD3F3; margin-top: 2px; }
+  .search-input { margin-bottom: 14px; }
+  .empty-state { text-align: center; padding: 24px 0; color: #8B96BA; font-size: 13px; }
+  .err { text-align: center; font-size: 13px; color: #e07a86; margin-top: 14px; }
+  .rank-badge {
+    width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #4F86F7, #5FD3F3); color: #0F1626;
+    font-size: 12px; font-weight: 700;
+  }
+</style>
+<style>
+  .logo { max-height: 96px; width: auto; object-fit: contain; }
+  .account-bar { text-align:center; font-size:12px; color:#C7D3EE; background:#1A2340; border:1px solid #2A3555; border-radius:10px; padding:8px 12px; margin:-8px 0 16px; }
+  .account-bar a { color:#5FD3F3; font-weight:600; margin-left:6px; }
+  .paywall { position:fixed; inset:0; z-index:500; background:rgba(8,12,24,.94); display:flex; align-items:center; justify-content:center; padding:24px; }
+  .paywall-box { max-width:380px; width:100%; background:#1A2340; border:1px solid #2A3555; border-radius:16px; padding:24px; text-align:center; }
+  .paywall-box h2 { font-family:'Cormorant Garamond',serif; font-size:30px; margin:0 0 8px; }
+  .paywall-box p { color:#C7D3EE; font-size:14px; line-height:1.5; margin:0 0 16px; }
+  .paywall-box .btn-gold { display:block; text-decoration:none; text-align:center; padding:14px; margin-bottom:8px; }
+  .logo-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .logo-prev { width:56px; height:56px; object-fit:contain; background:#0F1626; border:1px solid #2A3555; border-radius:10px; }
+  .file-btn { display:inline-block; width:auto; margin:0; background:transparent; color:#C7D3EE; border:1px solid #2A3555; border-radius:8px; padding:9px 12px; font-size:12px; cursor:pointer; }
+  .file-btn:hover { color:#4F86F7; border-color:#4F86F7; }
+  .theme-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .swatch { width:40px; height:40px; border-radius:50%; border:2px solid transparent; outline:0; }
+  .swatch.on { border-color:#fff; box-shadow:0 0 0 2px #4F86F7; }
+  .copy-btn { background:#4F86F7; color:#fff; border-radius:10px; padding:0 16px; font-weight:600; font-size:13px; }
+  .qr-box { display:flex; justify-content:center; background:#fff; border-radius:12px; padding:16px; margin-bottom:14px; }
+  .qr-box img, .qr-box canvas { max-width:100%; height:auto; }
+</style>
+<style id="clientqr-css">
+  .tile.scan-tile { grid-column: 1 / -1; font-weight:700; background: var(--brand); color:#fff; flex-direction:row; justify-content:center; }
+  .scan-ov { position:fixed; inset:0; z-index:600; background:#080C18; display:flex; flex-direction:column; }
+  .scan-top { display:flex; justify-content:space-between; align-items:center; padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px; color:#EAF0FB; font-weight:600; }
+  .scan-top button { background:#1A2340; color:#EAF0FB; border:1px solid #2A3555; border-radius:10px; padding:8px 14px; font-size:13px; }
+  .scan-view { position:relative; flex:1; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .scan-view video { width:100%; height:100%; object-fit:cover; }
+  .scan-frame { position:absolute; width:62vmin; height:62vmin; border:3px solid #fff; border-radius:22px; box-shadow:0 0 0 100vmax rgba(8,12,24,.55); }
+  .scan-hint { padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px)); text-align:center; color:#C7D3EE; font-size:13px; min-height:52px; }
+  .cqr-box { background:#fff; border-radius:20px; padding:16px; text-align:center; box-shadow:0 8px 22px rgba(25,45,85,.14); }
+  .cqr-box .qr-box { display:inline-flex; margin-bottom:10px; border:2px solid color-mix(in srgb, var(--top) 55%, #fff); }
+  .cqr-name { font-weight:700; font-size:16px; margin-bottom:10px; color:var(--ink,#111); }
+  .cqr-sub { font-size:13px; color:#333; margin:0 0 12px; }
+  .cqr-actions { display:flex; gap:8px; }
+  .cqr-actions button { flex:1; margin:0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <img id="bizLogo" alt="" class="logo hidden" />
+    <div class="eyebrow">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 6.2L20 10l-6.4 1.8L12 18l-1.6-6.2L4 10l6.4-1.8L12 2z"/></svg>
+      <span id="eyebrowAdminText">Painel</span>
+    </div>
+    <h1 id="businessName">Carregando…</h1>
+    <div class="ribbon"></div>
+    <div id="accountBar" class="account-bar hidden"></div>
+
+    <div id="homeArea">
+      <div class="home-card story-me">
+        <div class="story-wrap">
+          <button type="button" class="story-ring" id="storyRing" onclick="tapStory()" aria-label="Seu story"><img id="storyImg" alt=""></button>
+          <button type="button" class="story-add" onclick="pickStory()" aria-label="Novo story">+</button>
+        </div>
+        <span id="storyLabel">Publicar story</span>
+        <input type="file" id="storyFile" accept="image/*" class="hidden">
+      </div>
+    </div>
+    <div id="subtabs" class="subtabs hidden">
+      <button type="button" data-sub="salao" onclick="go('ajustes','salao')">Negócio e contatos</button>
+      <button type="button" data-sub="textos" onclick="go('ajustes','textos')">Textos</button>
+    </div>
+
+    <div id="rankingPanel" class="panel hidden">
+      <input id="rankingSearch" class="search-input" placeholder="Buscar por nome, telefone ou CPF..." oninput="renderRanking()" />
+      <div id="rankingWrap"><div class="loading">Carregando ranking…</div></div>
+    </div>
+
+    <div id="clientesPanel" class="panel hidden">
+      <input id="clientSearch" class="search-input" placeholder="Buscar por nome, telefone ou CPF..." oninput="renderClientList()" />
+      <div id="clientListWrap"><div class="loading">Carregando clientes…</div></div>
+    </div>
+
+    <div id="cadastroPanel" class="panel hidden">
+      <div class="field">
+        <label for="regCpf">CPF</label>
+        <input id="regCpf" placeholder="000.000.000-00" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="regName">Nome completo</label>
+        <input id="regName" placeholder="Nome do cliente" />
+      </div>
+      <div class="field">
+        <label for="regPhone">Telefone (opcional)</label>
+        <input id="regPhone" placeholder="(11) 99999-9999" />
+      </div>
+      <button class="btn-gold" onclick="cadastrarCliente()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Cadastrar cliente
+      </button>
+      <div id="cadastroMsg" class="msg hidden"></div>
+    </div>
+
+    <div id="settingsPanel" class="panel hidden">
+      <div class="field">
+        <label for="cfgName">Nome do negócio</label>
+        <input id="cfgName" />
+      </div>
+      <div class="field">
+        <label for="cfgStamps">Quantos selos para ganhar a recompensa</label>
+        <input id="cfgStamps" type="number" min="1" />
+      </div>
+      <div class="field">
+        <label for="cfgReward">Recompensa</label>
+        <input id="cfgReward" placeholder="Ex: Um atendimento grátis" />
+      </div>
+      <div class="field">
+        <label for="cfgWhatsapp">WhatsApp para agendamento (opcional)</label>
+        <input id="cfgWhatsapp" placeholder="Ex: 5511999999999" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="cfgAgenda">Link de agendamento online (opcional)</label>
+        <input id="cfgAgenda" placeholder="Ex: https://calendly.com/seu-negocio" />
+      </div>
+      <div class="field">
+        <label for="cfgDesc">Descrição do programa (mostrada pro cliente novo)</label>
+        <input id="cfgDesc" placeholder="Ex: A cada atendimento você ganha um selo" />
+      </div>
+      <div class="field">
+        <label for="cfgSalonIg">Instagram do negócio (botão do site)</label>
+        <input id="cfgSalonIg" placeholder="Ex: @seunegocio" />
+      </div>
+      <div class="field">
+        <label>Logo do negócio (aparece no cartão do cliente)</label>
+        <div class="logo-row">
+          <img id="logoPreview" class="logo-prev hidden" alt="Prévia da logo" />
+          <label class="file-btn" for="cfgLogo">Escolher imagem</label>
+          <button type="button" class="file-btn" onclick="removeLogo()">Remover</button>
+        </div>
+        <input id="cfgLogo" type="file" accept="image/*" class="hidden" onchange="onLogoPicked(this)" />
+      </div>
+      <div class="field">
+        <label>Cor do cartão</label>
+        <div id="themeRow" class="theme-row"></div>
+      </div>
+      <button class="btn-gold" onclick="saveSettings()">Salvar configuração</button>
+      <div id="settingsMsg" class="msg hidden">Configuração salva! O site já está atualizado.</div>
+    </div>
+
+    <div id="textosPanel" class="panel hidden">
+      <div class="field">
+        <label for="txtEyebrowAdmin">Selinho no topo (painel)</label>
+        <input id="txtEyebrowAdmin" />
+      </div>
+      <div class="field">
+        <label for="txtEyebrowClient">Selinho no topo (página do cliente)</label>
+        <input id="txtEyebrowClient" />
+      </div>
+      <div class="field">
+        <label for="txtLookupAdmin">Texto acima do campo de CPF (painel)</label>
+        <input id="txtLookupAdmin" />
+      </div>
+      <div class="field">
+        <label for="txtLookupClient">Texto acima do campo de CPF (página do cliente)</label>
+        <input id="txtLookupClient" />
+      </div>
+      <div class="field">
+        <label for="txtNewClientNote">Aviso ao adicionar cliente novo (painel)</label>
+        <input id="txtNewClientNote" />
+      </div>
+      <div class="field">
+        <label for="txtInviteTitle">Título do convite (cliente sem cadastro)</label>
+        <input id="txtInviteTitle" />
+      </div>
+      <div class="field">
+        <label for="txtInviteButton">Texto do botão de agendar por WhatsApp</label>
+        <input id="txtInviteButton" />
+      </div>
+      <div class="field">
+        <label for="txtInviteAgendaButton">Texto do botão de agendar pelo link</label>
+        <input id="txtInviteAgendaButton" />
+      </div>
+      <div class="field">
+        <label for="txtInviteFallback">Texto sem WhatsApp configurado</label>
+        <input id="txtInviteFallback" />
+      </div>
+      <div class="field">
+        <label for="txtFooterAdmin">Rodapé (painel)</label>
+        <input id="txtFooterAdmin" />
+      </div>
+      <div class="field">
+        <label for="txtFooterClient">Rodapé (página do cliente)</label>
+        <input id="txtFooterClient" />
+      </div>
+      <button class="btn-gold" onclick="saveTextos()">Salvar textos</button>
+      <div id="textosMsg" class="msg hidden"></div>
+    </div>
+
+    <div id="linkPanel" class="panel hidden">
+      <div class="field">
+        <label for="linkUrl">Link do seu cartão (envie para os clientes)</label>
+        <div class="row">
+          <input id="linkUrl" readonly />
+          <button type="button" class="copy-btn" onclick="copyLink()">Copiar</button>
+        </div>
+      </div>
+      <div id="qrBox" class="qr-box"></div>
+      <button type="button" class="btn-gold" onclick="downloadQr()">Baixar QR code</button>
+      <div class="field" style="margin-top:18px">
+        <label for="slugInput">Endereço do cartão (parte final do link)</label>
+        <input id="slugInput" placeholder="meu-negocio" autocapitalize="off" autocomplete="off" />
+      </div>
+      <button type="button" class="btn-gold" onclick="saveSlug()">Salvar endereço</button>
+      <div id="linkMsg" class="msg hidden"></div>
+    </div>
+
+    <div id="lookupForm">
+      <label for="cpf" id="lookupLabelText">Digite o CPF do cliente</label>
+      <div class="row">
+        <input id="cpf" placeholder="000.000.000-00" inputmode="numeric" />
+        <button class="btn-icon" onclick="handleLookup()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="tiles">
+    <div class="tiles">
+      <button type="button" class="tile scan-tile" onclick="openScanner()"><span>📷</span>Escanear QR do cliente</button>
+      <button type="button" class="tile" onclick="pickStory()"><span>📸</span>Novo story</button>
+      <button type="button" class="tile" onclick="go('ajustes','salao')"><span>🎁</span>Recompensa</button>
+      <button type="button" class="tile" onclick="go('ajustes','textos')"><span>✏️</span>Textos do site</button>
+      <button type="button" class="tile" onclick="go('link')"><span>🔗</span>Link e QR code</button>
+      <a class="tile" id="viewSiteLink" href="#" target="_blank" rel="noopener"><span>👀</span>Ver meu cartão</a>
+      <button type="button" class="tile" onclick="logout()"><span>🚪</span>Sair</button>
+    </div>
+    </div>
+
+    <div id="result" class="hidden"></div>
+
+    <div class="footer" id="footerText">Seus dados são salvos em tempo real.</div>
+  </div>
+
+<script>
+// Bloqueia o gesto de "puxar pra baixo" que recarrega a página no navegador do celular
+let __touchStartY = 0;
+document.addEventListener('touchstart', (e) => {
+  __touchStartY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  const touchY = e.touches[0].clientY;
+  const scrollTop = window.scrollY || document.documentElement.scrollTop;
+  if (scrollTop <= 0 && touchY > __touchStartY) {
+    e.preventDefault();
+  }
+}, { passive: false });
+</script>
+<script>
+// ── Conta, sessão e dados do negócio (Supabase) ──
+// Cada dono só enxerga o próprio negócio: o banco recusa o resto (RLS).
+let BID = null, BIZ = null;
+let _readyRes; const ready = new Promise((r) => (_readyRes = r));
+const DEFAULT_MARK = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#111" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg>');
+let pendingLogo;            // undefined = não mexeu · "" = remover · "data:..." = novo
+let selectedTheme = "azul";
+const THEMES = window.SELINHO_THEMES;
+
+async function dbGet(key) {
+  await ready;
+  const { data, error } = await supa.from('kv').select('valor').eq('business_id', BID).eq('chave', key).maybeSingle();
+  if (error) throw error;
+  return data ? data.valor : null;
+}
+async function dbSet(key, val) {
+  await ready;
+  const { error } = await supa.from('kv').upsert({ business_id: BID, chave: key, valor: val }, { onConflict: 'business_id,chave' });
+  if (error) throw error;
+  return true;
+}
+async function dbListPrefix(prefix) {
+  await ready;
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supa.from('kv').select('chave, valor')
+      .eq('business_id', BID).like('chave', `${prefix}%`).order('chave').range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+function accessInfo(b) {
+  const now = Date.now();
+  if (b.status === "active") {
+    if (!b.paid_until || new Date(b.paid_until) > now) {
+      const days = b.paid_until ? Math.ceil((new Date(b.paid_until) - now) / 864e5) : null;
+      return { ok: true, kind: "active", days };
+    }
+    return { ok: false, reason: "venceu" };
+  }
+  if (b.status === "trial" && new Date(b.trial_ends_at) > now)
+    return { ok: true, kind: "trial", days: Math.ceil((new Date(b.trial_ends_at) - now) / 864e5) };
+  return { ok: false, reason: b.status === "canceled" ? "cancelada" : "teste" };
+}
+function cardUrl() { return new URL("cartao.html?s=" + encodeURIComponent(BIZ.slug), location.href).href; }
+function buyUrl() {
+  const u = (window.SELINHO.CHECKOUT_URL || "").trim();
+  if (u) return u;
+  const w = (window.SELINHO.SUPPORT_WHATSAPP || "").replace(/\D/g, "");
+  return w ? `https://wa.me/${w}?text=${encodeURIComponent("Olá! Quero assinar o Selinho. Meu endereço: " + BIZ.slug)}` : "";
+}
+function renderAccount() {
+  const a = accessInfo(BIZ), bar = document.getElementById("accountBar");
+  const link = buyUrl();
+  const auto = !!window.SELINHO.AUTO_CHECKOUT;
+  const sub = auto ? `<a href="#" onclick="startCheckout(event)">Assinar</a>` : (link ? `<a href="${link}" target="_blank" rel="noopener">Assinar</a>` : "");
+  if (a.ok && a.kind === "trial") {
+    bar.innerHTML = `Teste grátis: ${a.days} ${a.days === 1 ? "dia restante" : "dias restantes"} ${sub}`;
+    bar.classList.remove("hidden");
+  } else if (a.ok && a.days !== null && a.days <= 5) {
+    bar.innerHTML = `Sua assinatura vence em ${a.days} ${a.days === 1 ? "dia" : "dias"} ${sub ? sub.replace("Assinar", "Renovar") : ""}`;
+    bar.classList.remove("hidden");
+  }
+  if (!a.ok) {
+    const why = a.reason === "teste" ? "Seu teste grátis terminou." : a.reason === "venceu" ? "Sua assinatura venceu." : "Sua assinatura foi cancelada.";
+    const pw = document.createElement("div");
+    pw.className = "paywall";
+    pw.innerHTML = `<div class="paywall-box">
+      <h2>${why}</h2>
+      <p>Seus clientes e selos continuam guardados. Assine para voltar a carimbar e para o cartão voltar ao ar.</p>
+      ${auto ? `<button type="button" class="btn-gold" id="btnAssinar" onclick="startCheckout(event)">Assinar agora</button>`
+        : link ? `<a class="btn-gold" href="${link}" target="_blank" rel="noopener">Assinar agora</a>` : `<p><b>Fale com o suporte para assinar.</b></p>`}
+      <p id="payMsg" class="hidden" style="margin:8px 0 0"></p>
+      <button type="button" class="link-btn" onclick="location.reload()">Já paguei, atualizar</button>
+      <button type="button" class="link-btn" onclick="logout()">Sair</button>
+    </div>`;
+    document.body.appendChild(pw);
+    if (auto && /[?&]pago=1/.test(location.search)) waitPayment();
+  }
+}
+// Assinar: pede à função um link de pagamento novo da InfinitePay e leva a pessoa até ele
+async function startCheckout(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const btn = document.getElementById("btnAssinar"), msg = document.getElementById("payMsg");
+  const say = (t) => { if (msg) { msg.textContent = t; msg.classList.toggle("hidden", !t); } else if (t) alert(t); };
+  if (btn) { btn.disabled = true; btn.textContent = "Abrindo pagamento…"; }
+  try {
+    const { data, error } = await supa.functions.invoke("infinitepay-checkout");
+    if (error || !data || !data.url) throw error || new Error("sem_link");
+    location.href = data.url;
+  } catch (e) {
+    console.error(e);
+    say("Não foi possível abrir o pagamento agora. Tente de novo em instantes.");
+    if (btn) { btn.disabled = false; btn.textContent = "Assinar agora"; }
+  }
+}
+// Depois de pagar, a InfinitePay avisa o servidor em segundos: aqui só esperamos a liberação
+async function waitPayment() {
+  const msg = document.getElementById("payMsg");
+  if (msg) { msg.textContent = "Confirmando seu pagamento…"; msg.classList.remove("hidden"); }
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const { data } = await supa.from("businesses").select("id, slug, name, status, trial_ends_at, paid_until").maybeSingle();
+    if (data && accessInfo(data).ok) { location.replace("painel.html"); return; }
+  }
+  if (msg) msg.textContent = "Ainda não recebemos a confirmação. Se você já pagou, toque em “Já paguei, atualizar” em alguns minutos.";
+}
+// Sair: sempre sai deste aparelho, mesmo se a internet falhar ou o servidor não responder
+async function logout() {
+  try { await Promise.race([supa.auth.signOut({ scope: "local" }), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  try { Object.keys(localStorage).filter((k) => k.indexOf("sb-") === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  try { Object.keys(sessionStorage).filter((k) => k.indexOf("sb-") === 0).forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
+  location.replace("login.html?out=1");
+}
+
+function showPage() { const e = document.getElementById("authhide"); if (e) e.remove(); }
+
+// Logo escolhida na montagem do cartão (guardada neste aparelho até o primeiro acesso)
+async function applyPendingLogo(session) {
+  try {
+    const raw = localStorage.getItem("selinho_pending_logo"); if (!raw) return;
+    const p = JSON.parse(raw), mine = (p.email || "") === (session.user.email || "").toLowerCase();
+    if (!mine) return;
+    if (p.logo && !config.logo) { config.logo = p.logo; await dbSet("loyalty_config", config); applyBrandUi(); }
+    localStorage.removeItem("selinho_pending_logo");
+  } catch (e) { console.error(e); }
+}
+
+// Cor escolhida no cadastro (guardada neste aparelho até o primeiro acesso)
+async function applyPendingTheme(session) {
+  try {
+    const raw = localStorage.getItem("selinho_pending_theme"); if (!raw) return;
+    const p = JSON.parse(raw);
+    if ((p.email || "") !== (session.user.email || "").toLowerCase()) return;
+    if (p.theme && THEMES[p.theme]) { config = { ...config, theme: p.theme }; await dbSet("loyalty_config", config); applyBrandUi(); }
+    localStorage.removeItem("selinho_pending_theme");
+  } catch (e) { console.error(e); }
+}
+
+// Link da agenda informado no cadastro (guardado neste aparelho até o primeiro acesso)
+async function applyPendingAgenda(session) {
+  try {
+    const raw = localStorage.getItem("selinho_pending_agenda"); if (!raw) return;
+    const p = JSON.parse(raw);
+    if ((p.email || "") !== (session.user.email || "").toLowerCase()) return;
+    if (p.agenda && !config.agendaLink) {
+      config.agendaLink = p.agenda; await dbSet("loyalty_config", config);
+      document.getElementById("cfgAgenda").value = p.agenda;
+    }
+    localStorage.removeItem("selinho_pending_agenda");
+  } catch (e) { console.error(e); }
+}
+
+async function boot() {
+  // A tela fica escondida até a sessão ser verificada: sem login, nada aparece.
+  if (!supa) { showPage(); return; }
+  supa.auth.onAuthStateChange((evt) => { if (evt === "SIGNED_OUT") location.replace("login.html?out=1"); });
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) { location.replace("login.html"); return; }
+  const { data: biz, error } = await supa.from("businesses")
+    .select("id, slug, name, status, trial_ends_at, paid_until").maybeSingle();
+  if (error && (error.status === 401 || /jwt|token/i.test(error.message || ""))) {
+    await supa.auth.signOut(); location.replace("login.html"); return;
+  }
+  if (error || !biz) {
+    showPage();
+    document.getElementById("businessName").textContent = "Não foi possível abrir sua conta";
+    return;
+  }
+  BID = biz.id; BIZ = biz; _readyRes();
+  showPage();
+  renderAccount();
+  // Quem marcou "já quero assinar" no cadastro (ou chegou com ?assinar=1) vai direto para o pagamento
+  try {
+    let want = /[?&]assinar=1/.test(location.search);
+    const raw = localStorage.getItem("selinho_buy_now");
+    if (raw) { if ((JSON.parse(raw).email || "") === (session.user.email || "").toLowerCase()) want = true; localStorage.removeItem("selinho_buy_now"); }
+    if (want && window.SELINHO.AUTO_CHECKOUT && accessInfo(BIZ).ok && !/[?&]pago=1/.test(location.search)) startCheckout();
+  } catch (e) {}
+  await loadConfig();
+  await applyPendingTheme(session);
+  await applyPendingLogo(session);
+  await applyPendingAgenda(session);
+}
+
+// ── Logo, cor e link do cartão ──
+function applyBrandUi() {
+  const img = document.getElementById("bizLogo");
+  if (config.logo) { img.src = config.logo; img.classList.remove("hidden"); } else { img.classList.add("hidden"); }
+  document.getElementById("storyImg").src = config.logo || DEFAULT_MARK;
+  const prev = document.getElementById("logoPreview");
+  const shown = pendingLogo !== undefined ? pendingLogo : config.logo;
+  if (shown) { prev.src = shown; prev.classList.remove("hidden"); } else { prev.classList.add("hidden"); }
+  selectedTheme = THEMES[config.theme] ? config.theme : "azul";
+  applyPanelTheme(selectedTheme, true);
+  renderThemeRow();
+  const a = document.getElementById("viewSiteLink"); if (a && BIZ) a.href = cardUrl();
+  document.title = `${config.businessName} — Painel`;
+}
+function renderThemeRow() {
+  document.getElementById("themeRow").innerHTML = Object.entries(THEMES).map(([id, t]) =>
+    `<button type="button" class="swatch ${id === selectedTheme ? "on" : ""}" title="${t.label}" aria-label="${t.label}"
+      style="background:linear-gradient(135deg,${t.top},${t.bottom} 60%,${t.card})" onclick="pickTheme('${id}')"></button>`).join("");
+}
+async function pickTheme(id) {
+  const before = THEMES[config.theme] ? config.theme : "azul";
+  selectedTheme = id; applyPanelTheme(id); renderThemeRow();
+  if (id === before) return;
+  try {
+    config = { ...config, theme: id };
+    await dbSet("loyalty_config", config);
+    applyPanelTheme(id, true);
+    const m = document.getElementById("settingsMsg");
+    m.textContent = "Cor salva! O cartão do cliente já está com ela."; m.classList.remove("hidden");
+    clearTimeout(pickTheme.t); pickTheme.t = setTimeout(() => m.classList.add("hidden"), 2500);
+  } catch (e) {
+    config = { ...config, theme: before };
+    selectedTheme = before; applyPanelTheme(before); renderThemeRow();
+    alert("Não foi possível salvar a cor. Verifique a conexão e tente de novo.");
+  }
+}
+function onLogoPicked(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const max = 360, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    pendingLogo = c.toDataURL("image/webp", 0.85);
+    applyBrandUi(); input.value = "";
+  };
+  img.onerror = () => { alert("Não consegui abrir essa imagem. Tente um PNG ou JPG."); URL.revokeObjectURL(url); };
+  img.src = url;
+}
+function removeLogo() { pendingLogo = ""; applyBrandUi(); }
+
+function renderLink() {
+  const url = cardUrl();
+  document.getElementById("linkUrl").value = url;
+  document.getElementById("slugInput").value = BIZ.slug;
+  const box = document.getElementById("qrBox"); box.innerHTML = "";
+  if (window.QRCode) new QRCode(box, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+}
+async function copyLink() {
+  const el = document.getElementById("linkUrl");
+  try { await navigator.clipboard.writeText(el.value); } catch (e) { el.select(); document.execCommand("copy"); }
+  const m = document.getElementById("linkMsg"); m.textContent = "Link copiado!"; m.style.color = "#5FD3F3"; m.classList.remove("hidden");
+}
+function downloadQr() {
+  const c = document.querySelector("#qrBox canvas"), i = document.querySelector("#qrBox img");
+  const href = c ? c.toDataURL("image/png") : i && i.src; if (!href) return;
+  const a = document.createElement("a"); a.href = href; a.download = `qr-${BIZ.slug}.png`; a.click();
+}
+async function saveSlug() {
+  const m = document.getElementById("linkMsg"); m.classList.remove("hidden");
+  const v = document.getElementById("slugInput").value.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v)) {
+    m.textContent = "Use de 3 a 40 letras minúsculas, números ou hífen (sem acentos nem espaços)."; m.style.color = "#e07a86"; return;
+  }
+  const { error } = await supa.from("businesses").update({ slug: v }).eq("id", BID);
+  if (error) {
+    m.textContent = error.code === "23505" ? "Esse endereço já está em uso. Escolha outro." : "Não foi possível salvar. Tente de novo.";
+    m.style.color = "#e07a86"; return;
+  }
+  BIZ.slug = v; renderLink(); applyBrandUi();
+  m.textContent = "Endereço salvo. O link antigo deixou de funcionar."; m.style.color = "#5FD3F3";
+}
+
+let config = {
+  businessName: "Meu negócio",
+  stampsNeeded: 10,
+  reward: "Um atendimento grátis",
+  whatsapp: "",
+  agendaLink: "",
+  instagram: "",
+  description: "A cada atendimento você ganha um selo no seu cartão. Ao completar todos os selos, você ganha a recompensa.",
+  texts: {
+    eyebrowAdmin: "Painel",
+    eyebrowClient: "Cartão Fidelidade",
+    lookupLabelAdmin: "Digite o CPF do cliente",
+    lookupLabelClient: "Digite seu CPF para ver seu cartão",
+    newClientNote: "Cliente novo! Adicione um nome (opcional) e o primeiro selo.",
+    inviteTitle: "Você ainda não tem cadastro 💫",
+    inviteButton: "Gostaria de participar? Clique aqui e agende seu primeiro atendimento",
+    inviteAgendaButton: "Agendar meu primeiro atendimento",
+    inviteFallback: "Fale com a gente para agendar seu primeiro atendimento e começar a participar!",
+    footerAdmin: "Seus dados são salvos em tempo real.",
+    footerClient: "Seus dados estão salvos com segurança.",
+  },
+};
+let currentCustomer = null;
+let clientsCache = null;
+let cameFromList = false;
+let editingCustomer = false;
+
+function formatCPF(v) { return (v || "").replace(/\D/g, ""); }
+function normalizeInstagram(v) {
+  if (!v) return "";
+  let h = v.trim();
+  h = h.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "");
+  h = h.replace(/^@/, "");
+  h = h.replace(/\/.*$/, "");
+  return h.trim();
+}
+function formatDisplayCPF(cpf) {
+  if (!cpf || cpf.length !== 11) return cpf;
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+function formatDate(iso) {
+  if (!iso) return "Nunca";
+  const d = new Date(iso);
+  return d.toLocaleDateString("pt-BR");
+}
+function sparkleIcon() {
+  return `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 6.2L20 10l-6.4 1.8L12 18l-1.6-6.2L4 10l6.4-1.8L12 2z"/></svg>`;
+}
+
+async function loadConfig() {
+  try {
+    const val = await dbGet("loyalty_config");
+    if (val) {
+      config = { ...config, ...val, texts: { ...config.texts, ...(val.texts || {}) } };
+    }
+  } catch (e) {
+    console.error("Erro ao carregar configuração:", e);
+  }
+  document.getElementById("businessName").textContent = config.businessName;
+  document.getElementById("cfgName").value = config.businessName;
+  document.getElementById("cfgStamps").value = config.stampsNeeded;
+  document.getElementById("cfgReward").value = config.reward;
+  document.getElementById("cfgWhatsapp").value = config.whatsapp || "";
+  document.getElementById("cfgAgenda").value = config.agendaLink || "";
+  document.getElementById("cfgDesc").value = config.description || "";
+  document.getElementById("cfgSalonIg").value = config.salonInstagram ? "@" + config.salonInstagram : "";
+
+  document.getElementById("eyebrowAdminText").textContent = config.texts.eyebrowAdmin;
+  document.getElementById("lookupLabelText").textContent = config.texts.lookupLabelAdmin;
+  document.getElementById("footerText").textContent = config.texts.footerAdmin;
+
+  document.getElementById("txtEyebrowAdmin").value = config.texts.eyebrowAdmin;
+  document.getElementById("txtEyebrowClient").value = config.texts.eyebrowClient;
+  document.getElementById("txtLookupAdmin").value = config.texts.lookupLabelAdmin;
+  document.getElementById("txtLookupClient").value = config.texts.lookupLabelClient;
+  document.getElementById("txtNewClientNote").value = config.texts.newClientNote;
+  document.getElementById("txtInviteTitle").value = config.texts.inviteTitle;
+  document.getElementById("txtInviteButton").value = config.texts.inviteButton;
+  document.getElementById("txtInviteAgendaButton").value = config.texts.inviteAgendaButton;
+  document.getElementById("txtInviteFallback").value = config.texts.inviteFallback;
+  document.getElementById("txtFooterAdmin").value = config.texts.footerAdmin;
+  document.getElementById("txtFooterClient").value = config.texts.footerClient;
+  applyBrandUi();
+}
+
+function closeAllPanels() {
+  document.getElementById("settingsPanel").classList.add("hidden");
+  document.getElementById("cadastroPanel").classList.add("hidden");
+  document.getElementById("clientesPanel").classList.add("hidden");
+  document.getElementById("rankingPanel").classList.add("hidden");
+  document.getElementById("textosPanel").classList.add("hidden");
+  document.getElementById("linkPanel").classList.add("hidden");
+}
+
+function toggleSettings() {
+  const el = document.getElementById("settingsPanel");
+  const willShow = el.classList.contains("hidden");
+  closeAllPanels();
+  if (willShow) el.classList.remove("hidden");
+}
+
+function toggleTextos() {
+  const el = document.getElementById("textosPanel");
+  const willShow = el.classList.contains("hidden");
+  closeAllPanels();
+  if (willShow) el.classList.remove("hidden");
+}
+
+function toggleCadastro() {
+  const el = document.getElementById("cadastroPanel");
+  const willShow = el.classList.contains("hidden");
+  closeAllPanels();
+  if (willShow) el.classList.remove("hidden");
+}
+
+function toggleClientes() {
+  const el = document.getElementById("clientesPanel");
+  const willShow = el.classList.contains("hidden");
+  closeAllPanels();
+  if (willShow) {
+    el.classList.remove("hidden");
+    loadClientList();
+  }
+}
+
+function toggleRanking() {
+  const el = document.getElementById("rankingPanel");
+  const willShow = el.classList.contains("hidden");
+  closeAllPanels();
+  if (willShow) {
+    el.classList.remove("hidden");
+    loadRanking();
+  }
+}
+
+async function loadClientList() {
+  document.getElementById("clientListWrap").innerHTML = '<div class="loading">Carregando clientes…</div>';
+  try {
+    const rows = await dbListPrefix("loyalty_customer_");
+    clientsCache = rows.map((r) => r.valor).filter(Boolean);
+    clientsCache.sort((a, b) => {
+      const da = a.lastStampDate ? new Date(a.lastStampDate).getTime() : -1;
+      const db = b.lastStampDate ? new Date(b.lastStampDate).getTime() : -1;
+      return db - da;
+    });
+  } catch (e) {
+    document.getElementById("clientListWrap").innerHTML = `<div class="err">Não foi possível carregar os clientes. Verifique a conexão.</div>`;
+    clientsCache = null;
+    return;
+  }
+  renderClientList();
+}
+
+function renderClientList() {
+  const wrap = document.getElementById("clientListWrap");
+  if (!clientsCache) return;
+  const query = (document.getElementById("clientSearch").value || "").toLowerCase().trim();
+  const filtered = clientsCache.filter((c) => {
+    if (!query) return true;
+    const digits = query.replace(/\D/g, "");
+    const matchName = (c.name || "").toLowerCase().includes(query);
+    const matchCpf = digits && (c.cpf || "").includes(digits);
+    const matchPhone = digits && (c.phone || "").replace(/\D/g, "").includes(digits);
+    return matchName || matchCpf || matchPhone;
+  });
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">Nenhum cliente cadastrado ainda.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `<ul class="client-list">${filtered
+    .map(
+      (c) => `
+    <li class="client-item" onclick="abrirCliente('${c.cpf}')">
+      <div class="client-info">
+        <div class="client-name">${c.name || "Sem nome"}</div>
+        <div class="client-cpf">${formatDisplayCPF(c.cpf)}</div>
+      </div>
+      <div class="client-meta">
+        <div class="client-last">${formatDate(c.lastStampDate)}</div>
+        <div class="client-stamps">${c.stamps || 0}/${config.stampsNeeded} selos</div>
+      </div>
+    </li>`
+    )
+    .join("")}</ul>`;
+}
+
+async function loadRanking() {
+  const wrap = document.getElementById("rankingWrap");
+  wrap.innerHTML = '<div class="loading">Carregando ranking…</div>';
+  let rows;
+  try {
+    rows = await dbListPrefix("loyalty_customer_");
+  } catch (e) {
+    wrap.innerHTML = `<div class="err">Não foi possível carregar o ranking. Verifique a conexão.</div>`;
+    return;
+  }
+  clientsCache = rows.map((r) => r.valor).filter(Boolean);
+  renderRanking();
+}
+
+function renderRanking() {
+  const wrap = document.getElementById("rankingWrap");
+  if (!clientsCache) return;
+  const query = (document.getElementById("rankingSearch").value || "").toLowerCase().trim();
+  const digits = query.replace(/\D/g, "");
+  const filtered = clientsCache.filter((c) => {
+    if (!query) return true;
+    const matchName = (c.name || "").toLowerCase().includes(query);
+    const matchCpf = digits && (c.cpf || "").includes(digits);
+    const matchPhone = digits && (c.phone || "").replace(/\D/g, "").includes(digits);
+    return matchName || matchCpf || matchPhone;
+  });
+  const sorted = [...filtered].sort((a, b) => (b.stamps || 0) - (a.stamps || 0));
+
+  if (sorted.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">Nenhum cliente encontrado.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `<ul class="client-list">${sorted
+    .map(
+      (c, i) => `
+    <li class="client-item" onclick="abrirCliente('${c.cpf}')">
+      <div class="client-info" style="display:flex; align-items:center; gap:10px;">
+        <div class="rank-badge">${i + 1}º</div>
+        <div>
+          <div class="client-name">${c.name || formatDisplayCPF(c.cpf)}</div>
+          <div class="client-cpf">${formatDisplayCPF(c.cpf)}</div>
+        </div>
+      </div>
+      <div class="client-meta">
+        <div class="client-stamps" style="font-size:14px; font-weight:600;">${c.stamps || 0}/${config.stampsNeeded} selos</div>
+        ${(c.redeemed || 0) > 0 ? `<div class="client-last">🎁 ${c.redeemed}x resgatado</div>` : ""}
+      </div>
+    </li>`
+    )
+    .join("")}</ul>`;
+}
+
+async function saveTextos() {
+  config.texts = {
+    eyebrowAdmin: document.getElementById("txtEyebrowAdmin").value.trim() || "Painel",
+    eyebrowClient: document.getElementById("txtEyebrowClient").value.trim() || "Cartão Fidelidade",
+    lookupLabelAdmin: document.getElementById("txtLookupAdmin").value.trim() || "Digite o CPF do cliente",
+    lookupLabelClient: document.getElementById("txtLookupClient").value.trim() || "Digite seu CPF para ver seu cartão",
+    newClientNote: document.getElementById("txtNewClientNote").value.trim() || "Cliente novo! Adicione um nome (opcional) e o primeiro selo.",
+    inviteTitle: document.getElementById("txtInviteTitle").value.trim() || "Você ainda não tem cadastro 💫",
+    inviteButton: document.getElementById("txtInviteButton").value.trim() || "Gostaria de participar? Clique aqui e agende seu primeiro atendimento",
+    inviteAgendaButton: document.getElementById("txtInviteAgendaButton").value.trim() || "Agendar meu primeiro atendimento",
+    inviteFallback: document.getElementById("txtInviteFallback").value.trim() || "Fale com a gente para agendar seu primeiro atendimento e começar a participar!",
+    footerAdmin: document.getElementById("txtFooterAdmin").value.trim() || "Seus dados são salvos em tempo real.",
+    footerClient: document.getElementById("txtFooterClient").value.trim() || "Seus dados estão salvos com segurança.",
+  };
+
+  const msgEl = document.getElementById("textosMsg");
+  msgEl.classList.remove("hidden");
+  try {
+    await dbSet("loyalty_config", config);
+  } catch (e) {
+    msgEl.textContent = `Não foi possível salvar os textos (${e.message || e}). Tente novamente.`;
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+
+  document.getElementById("eyebrowAdminText").textContent = config.texts.eyebrowAdmin;
+  document.getElementById("lookupLabelText").textContent = config.texts.lookupLabelAdmin;
+  document.getElementById("footerText").textContent = config.texts.footerAdmin;
+
+  msgEl.textContent = "Textos salvos com sucesso!";
+  msgEl.style.color = "#5FD3F3";
+}
+
+// Abre o cartão de um cliente já cadastrado a partir da lista,
+// puxando os selinhos dele e permitindo adicionar/remover.
+async function abrirCliente(cpf) {
+  closeAllPanels();
+  document.getElementById("lookupForm").classList.add("hidden");
+  const result = document.getElementById("result");
+  result.classList.remove("hidden");
+  result.innerHTML = '<div class="loading">Carregando…</div>';
+
+  let customer = clientsCache ? clientsCache.find((c) => c.cpf === cpf) : null;
+  try {
+    const fresh = await dbGet(`loyalty_customer_${cpf}`);
+    if (fresh) customer = fresh;
+  } catch (e) {
+    // se falhar, segue com o que já temos em cache (se houver)
+  }
+
+  if (!customer) {
+    result.innerHTML = `<div class="err">Cliente não encontrado.</div>
+      <button class="link-btn" onclick="resetLookup()">Voltar</button>`;
+    return;
+  }
+
+  currentCustomer = customer;
+  cameFromList = true;
+  editingCustomer = false;
+  renderCustomer();
+}
+
+async function saveSettings() {
+  config = {
+    ...config,
+    businessName: document.getElementById("cfgName").value.trim() || "Meu negócio",
+    stampsNeeded: Number(document.getElementById("cfgStamps").value) || 10,
+    reward: document.getElementById("cfgReward").value.trim() || "Um atendimento grátis",
+    whatsapp: document.getElementById("cfgWhatsapp").value.replace(/\D/g, ""),
+    agendaLink: document.getElementById("cfgAgenda").value.trim(),
+    description: document.getElementById("cfgDesc").value.trim() || "A cada atendimento você ganha um selo no seu cartão. Ao completar todos os selos, você ganha a recompensa.",
+    salonInstagram: normalizeInstagram(document.getElementById("cfgSalonIg").value),
+    logo: pendingLogo !== undefined ? pendingLogo : (config.logo || ""),
+    theme: selectedTheme,
+  };
+  try {
+    await dbSet("loyalty_config", config);
+  } catch (e) {
+    alert("Não foi possível salvar. Verifique a conexão e tente novamente.");
+    return;
+  }
+  pendingLogo = undefined;
+  supa.from("businesses").update({ name: config.businessName }).eq("id", BID).then(() => {});
+  document.getElementById("businessName").textContent = config.businessName;
+  applyBrandUi();
+  document.getElementById("settingsMsg").classList.remove("hidden");
+}
+
+async function cadastrarCliente() {
+  const cpf = formatCPF(document.getElementById("regCpf").value);
+  const name = document.getElementById("regName").value.trim();
+  const phone = document.getElementById("regPhone").value.trim();
+  const msgEl = document.getElementById("cadastroMsg");
+  msgEl.classList.remove("hidden");
+
+  if (cpf.length !== 11) {
+    msgEl.textContent = "Digite um CPF válido (11 números).";
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+  if (!name) {
+    msgEl.textContent = "Digite o nome do cliente.";
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+
+  let existing;
+  try {
+    existing = await dbGet(`loyalty_customer_${cpf}`);
+  } catch (e) {
+    msgEl.textContent = `Não foi possível verificar o CPF (${e.message || e}). Tente novamente.`;
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+
+  if (existing) {
+    msgEl.textContent = "Esse CPF já está cadastrado.";
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+
+  const newCustomer = {
+    cpf, name, phone,
+    stamps: 0, redeemed: 0, isNew: false,
+    registeredDate: new Date().toISOString(),
+    lastStampDate: null,
+    qr: newQrToken(),
+  };
+
+  try {
+    await dbSet(`loyalty_customer_${cpf}`, newCustomer);
+  } catch (e) {
+    msgEl.textContent = `Não foi possível cadastrar (${e.message || e}). Tente novamente.`;
+    msgEl.style.color = "#e07a86";
+    return;
+  }
+
+  msgEl.textContent = `Cliente ${name} cadastrado com sucesso!`;
+  msgEl.style.color = "#5FD3F3";
+  document.getElementById("regCpf").value = "";
+  document.getElementById("regName").value = "";
+  document.getElementById("regPhone").value = "";
+  clientsCache = null;
+}
+
+async function handleLookup() {
+  const raw = document.getElementById("cpf").value;
+  const cpf = formatCPF(raw);
+  if (!cpf) return;
+
+  cameFromList = false;
+  editingCustomer = false;
+  document.getElementById("lookupForm").classList.add("hidden");
+  const result = document.getElementById("result");
+  result.classList.remove("hidden");
+  result.innerHTML = '<div class="loading">Carregando…</div>';
+
+  let customer;
+  try {
+    const val = await dbGet(`loyalty_customer_${cpf}`);
+    customer = val || { cpf, name: "", stamps: 0, redeemed: 0, isNew: true, lastStampDate: null };
+  } catch (e) {
+    result.innerHTML = `<div class="err">Não foi possível conectar ao banco de dados. Tente novamente.</div>
+      <button class="link-btn" onclick="resetLookup()">Voltar</button>`;
+    return;
+  }
+  currentCustomer = customer;
+  renderCustomer();
+}
+
+function renderCustomer(msg) {
+  const result = document.getElementById("result");
+  const customer = currentCustomer;
+  const stamps = customer.stamps || 0;
+  const total = config.stampsNeeded;
+
+  let stampsHtml = "";
+  for (let i = 0; i < total; i++) {
+    const filled = i < stamps;
+    stampsHtml += `<div class="stamp ${filled ? "filled" : ""}">${filled ? sparkleIcon() : i + 1}</div>`;
+  }
+
+  const editBtn = !customer.isNew
+    ? `<button class="edit-toggle" onclick="toggleEditCustomer()" title="Editar dados">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>`
+    : "";
+
+  const editForm = editingCustomer
+    ? `<div class="edit-form">
+        <div class="field">
+          <label for="editName">Nome completo</label>
+          <input id="editName" value="${(customer.name || "").replace(/"/g, "&quot;")}" placeholder="Nome do cliente" />
+        </div>
+        <div class="field">
+          <label for="editPhone">Telefone</label>
+          <input id="editPhone" value="${(customer.phone || "").replace(/"/g, "&quot;")}" placeholder="(11) 99999-9999" />
+        </div>
+        <div class="stamp-actions">
+          <button class="btn-remove" onclick="toggleEditCustomer()">Cancelar</button>
+          <button class="btn-gold" onclick="salvarEdicaoCliente()">Salvar dados</button>
+        </div>
+      </div>`
+    : "";
+
+  result.innerHTML = `
+    <div class="stack">
+      ${customer.isNew ? `<div class="note">${config.texts.newClientNote}</div>` : ""}
+      ${customer.isNew ? `<input id="customerName" placeholder="Nome do cliente (opcional)" />` : ""}
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-name">${customer.name || formatDisplayCPF(customer.cpf)}</div>
+            <div class="card-progress">${stamps} de ${total} selos</div>
+          </div>
+          <div style="display:flex; align-items:flex-start; gap:8px;">
+            ${(customer.redeemed || 0) > 0 ? `
+              <div class="redeemed">
+                🎁 ${customer.redeemed}x resgatado
+                <button class="reset-redeemed" onclick="resetRedeemed()" title="Reiniciar resgates">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                </button>
+              </div>` : ""}
+            ${editBtn}
+          </div>
+        </div>
+        <div class="grid">${stampsHtml}</div>
+        ${!customer.isNew ? `<div class="last-stamp">Último selinho: ${formatDate(customer.lastStampDate)}</div>` : ""}
+      </div>
+      ${editForm}
+      ${!editingCustomer ? `
+      <div class="stamp-actions">
+        <button class="btn-remove" onclick="removeStamp()" ${stamps <= 0 ? "disabled" : ""}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Remover selo
+        </button>
+        <button class="btn-gold" onclick="addStamp()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Adicionar selo
+        </button>
+      </div>` : ""}
+      ${msg ? `<div class="msg">${msg}</div>` : ""}
+      ${!customer.isNew && !editingCustomer ? `<div id="cqrArea"><button class="btn-remove" style="width:100%" onclick="showClientQr()">📱 QR code deste cliente</button></div>` : ""}
+      ${!customer.isNew && !editingCustomer ? `<button class="btn-remove" style="width:100%;margin-top:8px;color:#b3261e;border-color:#b3261e" onclick="excluirCliente()">🗑️ Excluir cliente</button>` : ""}
+      <button class="link-btn" onclick="resetLookup()">${cameFromList ? "Voltar para a lista" : "Buscar outro CPF"}</button>
+    </div>
+  `;
+}
+
+async function addStamp() {
+  if (!currentCustomer) return;
+  const nameInput = document.getElementById("customerName");
+  if (nameInput && nameInput.value.trim() && !currentCustomer.name) {
+    currentCustomer.name = nameInput.value.trim();
+  }
+  currentCustomer.isNew = false;
+  if (!currentCustomer.qr) currentCustomer.qr = newQrToken();
+  currentCustomer.stamps = (currentCustomer.stamps || 0) + 1;
+  currentCustomer.lastStampDate = new Date().toISOString();
+
+  let msg;
+  if (currentCustomer.stamps >= config.stampsNeeded) {
+    currentCustomer.stamps = 0;
+    currentCustomer.redeemed = (currentCustomer.redeemed || 0) + 1;
+    msg = `🎉 Cartão completo! Cliente ganhou: ${config.reward}`;
+  } else {
+    msg = `Selo adicionado (${currentCustomer.stamps}/${config.stampsNeeded})`;
+  }
+
+  try {
+    await dbSet(`loyalty_customer_${currentCustomer.cpf}`, currentCustomer);
+  } catch (e) {
+    alert(`Não foi possível salvar o selo (${e.message || e}). Tente novamente.`);
+    return;
+  }
+
+  clientsCache = null;
+  renderCustomer(msg);
+}
+
+function toggleEditCustomer() {
+  editingCustomer = !editingCustomer;
+  renderCustomer();
+}
+
+async function salvarEdicaoCliente() {
+  if (!currentCustomer) return;
+  const name = document.getElementById("editName").value.trim();
+  const phone = document.getElementById("editPhone").value.trim();
+
+  const updated = { ...currentCustomer, name, phone };
+
+  try {
+    await dbSet(`loyalty_customer_${currentCustomer.cpf}`, updated);
+  } catch (e) {
+    alert(`Não foi possível salvar as alterações (${e.message || e}). Tente novamente.`);
+    return;
+  }
+
+  currentCustomer = updated;
+  editingCustomer = false;
+  clientsCache = null;
+  renderCustomer("Dados atualizados com sucesso!");
+}
+
+async function excluirCliente() {
+  if (!currentCustomer || currentCustomer.isNew) return;
+  const nome = currentCustomer.name || currentCustomer.cpf;
+  if (!confirm(`Excluir ${nome}?\n\nOs selos e o histórico dele serão apagados e não dá para desfazer.`)) return;
+  try {
+    await ready;
+    const { data, error } = await supa.from("kv").delete()
+      .eq("business_id", BID).eq("chave", `loyalty_customer_${currentCustomer.cpf}`).select("chave");
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("nada foi excluído");
+  } catch (e) {
+    console.error(e);
+    alert("Não foi possível excluir o cliente agora. Tente de novo em instantes.");
+    return;
+  }
+  clientsCache = null;
+  resetLookup();
+}
+
+async function resetRedeemed() {
+  if (!currentCustomer || !(currentCustomer.redeemed > 0)) return;
+  if (!confirm("Reiniciar o contador de resgates deste cliente para 0?")) return;
+
+  const previous = currentCustomer.redeemed;
+  currentCustomer.redeemed = 0;
+
+  try {
+    await dbSet(`loyalty_customer_${currentCustomer.cpf}`, currentCustomer);
+  } catch (e) {
+    currentCustomer.redeemed = previous;
+    alert(`Não foi possível reiniciar os resgates (${e.message || e}). Tente novamente.`);
+    return;
+  }
+
+  clientsCache = null;
+  renderCustomer("Resgates reiniciados.");
+}
+
+async function removeStamp() {
+  if (!currentCustomer) return;
+  if ((currentCustomer.stamps || 0) <= 0) return;
+
+  currentCustomer.stamps = currentCustomer.stamps - 1;
+
+  try {
+    await dbSet(`loyalty_customer_${currentCustomer.cpf}`, currentCustomer);
+  } catch (e) {
+    alert(`Não foi possível remover o selo (${e.message || e}). Tente novamente.`);
+    currentCustomer.stamps = currentCustomer.stamps + 1;
+    return;
+  }
+
+  clientsCache = null;
+  renderCustomer(`Selo removido (${currentCustomer.stamps}/${config.stampsNeeded})`);
+}
+
+function resetLookup() {
+  currentCustomer = null;
+  editingCustomer = false;
+  document.getElementById("cpf").value = "";
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("result").innerHTML = "";
+  if (cameFromList) {
+    cameFromList = false;
+    document.getElementById("clientesPanel").classList.remove("hidden");
+    loadClientList();
+  } else {
+    document.getElementById("lookupForm").classList.remove("hidden");
+  }
+}
+
+function maskCPF(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  let out = digits;
+  if (digits.length > 9) out = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+  else if (digits.length > 6) out = digits.replace(/(\d{3})(\d{3})(\d{1,3})/, "$1.$2.$3");
+  else if (digits.length > 3) out = digits.replace(/(\d{3})(\d{1,3})/, "$1.$2");
+  return out;
+}
+
+const cpfInput = document.getElementById("cpf");
+cpfInput.addEventListener("input", (e) => { e.target.value = maskCPF(e.target.value); });
+cpfInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLookup(); });
+
+const regCpfInput = document.getElementById("regCpf");
+regCpfInput.addEventListener("input", (e) => { e.target.value = maskCPF(e.target.value); });
+
+// ── QR code de cada cliente + leitor por câmera ──
+function newQrToken() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const a = new Uint8Array(12); crypto.getRandomValues(a);
+  return Array.from(a, (n) => abc[n % abc.length]).join("");
+}
+function clientQrUrl(token) {
+  return new URL("painel.html?c=" + encodeURIComponent(token), location.href).href;
+}
+async function ensureQrToken(c) {
+  if (c.qr) return c.qr;
+  c.qr = newQrToken();
+  await dbSet(`loyalty_customer_${c.cpf}`, c);
+  clientsCache = null;
+  return c.qr;
+}
+async function showClientQr() {
+  const area = document.getElementById("cqrArea");
+  if (!area || !currentCustomer) return;
+  try { await ensureQrToken(currentCustomer); }
+  catch (e) { area.innerHTML = `<div class="err">Não foi possível gerar o QR (${e.message || e}).</div>`; return; }
+  const c = currentCustomer, url = clientQrUrl(c.qr);
+  area.innerHTML = `<div class="cqr-box">
+    <div class="cqr-name">${(c.name || "Cliente").replace(/</g, "&lt;")}</div>
+    <div class="qr-box" id="cqrCanvas"></div>
+    <p class="cqr-sub">Quando o cliente mostrar este QR, é só tocar em “Escanear QR do cliente” no Início.</p>
+    <div class="cqr-actions">
+      <button class="btn-remove" onclick="downloadClientQr()">Baixar imagem</button>
+      <button class="btn-gold" onclick="shareClientQr()">Enviar</button>
+    </div></div>`;
+  new QRCode(document.getElementById("cqrCanvas"), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+}
+function clientQrDataUrl() {
+  const cv = document.querySelector("#cqrCanvas canvas"), im = document.querySelector("#cqrCanvas img");
+  return cv ? cv.toDataURL("image/png") : im && im.src;
+}
+function downloadClientQr() {
+  const href = clientQrDataUrl(); if (!href) return;
+  const nome = (currentCustomer.name || "cliente").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const a = document.createElement("a"); a.href = href; a.download = `qr-${nome || "cliente"}.png`; a.click();
+}
+async function shareClientQr() {
+  const href = clientQrDataUrl(); if (!href) return;
+  try {
+    const blob = await (await fetch(href)).blob();
+    const file = new File([blob], "qr-cliente.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Seu QR do cartão fidelidade" });
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  downloadClientQr();
+}
+
+let scanStream = null, scanRaf = 0, scanBusy = false;
+async function openScanner() {
+  if (document.getElementById("scanOv")) return;
+  const ov = document.createElement("div"); ov.id = "scanOv"; ov.className = "scan-ov";
+  ov.innerHTML = `<div class="scan-top"><span>Escanear QR do cliente</span><button type="button" onclick="closeScanner()">Fechar</button></div>
+    <div class="scan-view"><video id="scanVideo" playsinline muted></video><div class="scan-frame"></div></div>
+    <div class="scan-hint" id="scanHint">Aponte a câmera para o QR do cliente.</div>`;
+  document.body.appendChild(ov);
+  const hint = document.getElementById("scanHint");
+  if (!window.jsQR || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    hint.textContent = "Este navegador não permite usar a câmera aqui. Use a câmera do celular e abra o QR, ou busque pelo CPF."; return;
+  }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch (e) {
+    hint.textContent = "Não consegui abrir a câmera. Permita o acesso à câmera no navegador e tente de novo."; return;
+  }
+  const v = document.getElementById("scanVideo"); v.srcObject = scanStream; await v.play().catch(() => {});
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  scanBusy = false;
+  const tick = async () => {
+    if (!document.getElementById("scanOv")) return;
+    if (!scanBusy && v.readyState >= 2 && v.videoWidth) {
+      const w = 480, h = Math.round(w * v.videoHeight / v.videoWidth);
+      cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+      const code = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+      if (code && code.data) {
+        scanBusy = true;
+        const ok = await onQrScanned(code.data.trim());
+        if (ok) return;
+        hint.textContent = "Esse QR não é de um cliente deste negócio. Tente outro.";
+        setTimeout(() => { scanBusy = false; hint.textContent = "Aponte a câmera para o QR do cliente."; }, 1800);
+      }
+    }
+    scanRaf = requestAnimationFrame(tick);
+  };
+  scanRaf = requestAnimationFrame(tick);
+}
+function closeScanner() {
+  cancelAnimationFrame(scanRaf);
+  if (scanStream) { scanStream.getTracks().forEach((t) => t.stop()); scanStream = null; }
+  const ov = document.getElementById("scanOv"); if (ov) ov.remove();
+}
+function tokenFromText(t) {
+  try { const u = new URL(t); const c = u.searchParams.get("c"); if (c) return c; } catch (e) {}
+  return /^[a-z0-9]{8,32}$/i.test(t) ? t : null;
+}
+async function findClientByToken(token) {
+  let list = clientsCache;
+  if (!list || !list.some((c) => c.qr === token)) {
+    const rows = await dbListPrefix("loyalty_customer_");
+    list = rows.map((r) => r.valor).filter(Boolean);
+    clientsCache = list;
+  }
+  return list.find((c) => c.qr === token) || null;
+}
+async function onQrScanned(text) {
+  const token = tokenFromText(text); if (!token) return false;
+  let c; try { c = await findClientByToken(token); } catch (e) { return false; }
+  if (!c) return false;
+  if (navigator.vibrate) navigator.vibrate(60);
+  closeScanner();
+  openClientFromQr(c.cpf);
+  return true;
+}
+function openClientFromQr(cpf) {
+  go("inicio");
+  byId("cpf").value = cpf;
+  handleLookup();   // abre o cartão do cliente com o botão "Adicionar selo"
+}
+async function openFromUrlToken() {
+  const t = new URLSearchParams(location.search).get("c");
+  if (!t) return;
+  history.replaceState(null, "", location.pathname);
+  try {
+    const c = await findClientByToken(t);
+    if (c) openClientFromQr(c.cpf);
+    else alert("QR de cliente não encontrado neste negócio.");
+  } catch (e) { alert("Não foi possível abrir o cliente. Verifique a conexão."); }
+}
+
+
+boot();
+</script>
+<style id="story-css">
+  .sv, .sv * { box-sizing: border-box; }
+  .sv { position: fixed; inset: 0; z-index: 1000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Montserrat', system-ui, sans-serif; color: #fff; }
+  .sv-stage { position: relative; width: min(100vw, 430px, 56.25vh); width: min(100vw, 430px, 56.25dvh); aspect-ratio: 9 / 16; overflow: hidden; flex-shrink: 0; user-select: none; -webkit-user-select: none; }
+  .sv-stage > img, .sv-stage > canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .sv-stage > img { pointer-events: none; }
+  .sv-top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 28px; background: linear-gradient(rgba(0,0,0,.6), transparent); }
+  .sv-bars { display: flex; gap: 4px; }
+  .sv-bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .sv-bars b { display: block; height: 100%; width: 0; background: #fff; }
+  .sv-head { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; }
+  .sv button { border: 0; background: transparent; color: #fff; font: 600 15px 'Montserrat', system-ui, sans-serif; padding: 10px 14px; cursor: pointer; width: auto; }
+  .sv .sv-tap { position: absolute; z-index: 1; top: 0; bottom: 0; padding: 0; }
+  .sv .sv-prev { left: 0; width: 33%; }
+  .sv .sv-next { right: 0; width: 67%; }
+  .sv-link { position: absolute; z-index: 2; transform: translate(-50%, -50%); max-width: 85%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff; color: #1559c9; border-radius: 12px; padding: 11px 16px; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .sv-bottom { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .sv .sv-pill { background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.5); border-radius: 999px; }
+  .sv [hidden] { display: none !important; }
+</style>
+<script>
+// ── Stories: lista em "loyalty_stories"; cada música fica em chave própria. Somem após 24 horas ──
+const STORY_KEY = "loyalty_stories";
+const STORY_LIFE = 24 * 60 * 60 * 1000;
+const audioKey = (id) => `loyalty_story_audio_${id}`;
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==";
+const musicCache = {};
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+
+async function readStories() {
+  const list = await dbGet(STORY_KEY);
+  return (Array.isArray(list) ? list : []).filter((s) =>
+    s && String(s.image).startsWith("data:image/jpeg;base64,") && Date.now() - s.createdAt < STORY_LIFE);
+}
+// "loyalty_stories_ver" é um aviso bem pequeno: só quando ele muda os stories são baixados de novo
+const VER_KEY = "loyalty_stories_ver";
+async function saveStories(list) {
+  await dbSet(STORY_KEY, list);
+  try { await dbSet(VER_KEY, { v: Date.now() }); } catch (e) { console.error(e); }
+}
+// Atualiza sozinho: confere a cada 5 s e ao voltar para a página; tira os que passaram de 24 h
+function watchStories(onChange) {
+  let all = [], ver = null, shown = "", busy = false;
+  async function check() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const note = await dbGet(VER_KEY), now = note ? note.v : 0;
+      if (now !== ver) { all = await readStories(); ver = now; }
+    } catch (e) { console.error(e); }
+    busy = false;
+    const alive = all.filter((s) => Date.now() - s.createdAt < STORY_LIFE);
+    const ids = alive.map((s) => s.id).join();
+    if (ids === shown) return;
+    shown = ids;
+    // fecha a tela de story se algum que está nela foi apagado ou venceu
+    const open = document.querySelector(".sv:not(.ed)");
+    if (open && open.storyIds.some((id) => !alive.some((s) => s.id === id))) open.closeViewer();
+    onChange(alive);
+  }
+  setInterval(check, 5000);
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  check();
+}
+
+// Carrega as músicas antes do toque (o iPhone só toca som logo após um toque)
+async function loadMusic(list) {
+  await Promise.all(list.filter((s) => s.music && !musicCache[s.id]).map(async (s) => {
+    try {
+      const v = await dbGet(audioKey(s.id));
+      if (v && String(v.audio).startsWith("data:audio/wav;base64,")) musicCache[s.id] = v.audio;
+    } catch (e) { console.error(e); }
+  }));
+}
+
+// Tela cheia estilo Instagram: toque à direita avança, à esquerda volta
+function openStoryViewer(list, onDelete) {
+  if (!list.length || document.querySelector(".sv")) return;
+  const el = document.createElement("div");
+  el.className = "sv";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Stories");
+  el.innerHTML = `<div class="sv-stage"><img alt="Story">
+    <div class="sv-top"><div class="sv-bars">${list.map(() => "<i><b></b></i>").join("")}</div>
+      <div class="sv-head"><span class="sv-time"></span><button type="button" class="sv-close" aria-label="Fechar">✕</button></div></div>
+    <button type="button" class="sv-tap sv-prev" aria-label="Anterior"></button>
+    <button type="button" class="sv-tap sv-next" aria-label="Próximo"></button>
+    <a class="sv-link" target="_blank" rel="noopener" hidden></a>
+    <div class="sv-bottom"><button type="button" class="sv-pill sv-sound" hidden>🔊 Tocar música</button>
+      ${onDelete ? '<button type="button" class="sv-pill sv-del">Apagar este story</button>' : ""}</div></div>`;
+  document.body.appendChild(el);
+  const q = (s) => el.querySelector(s);
+  const bars = el.querySelectorAll(".sv-bars b");
+  const player = new Audio(SILENCE);
+  player.play().catch(() => {});
+  let i = 0, elapsed = 0, length = 5000, paused = false;
+  const timer = setInterval(() => {
+    if (paused || document.hidden) return;
+    elapsed += 50;
+    bars[i].style.width = Math.min(100, (elapsed / length) * 100) + "%";
+    if (elapsed >= length) show(i + 1);
+  }, 50);
+  function close() { clearInterval(timer); player.pause(); el.remove(); }
+  function sound() {
+    const id = list[i].id;
+    if (!musicCache[id]) return;
+    player.src = musicCache[id];
+    player.play().then(() => { q(".sv-sound").hidden = true; })
+      .catch((e) => { if (e.name === "NotAllowedError") q(".sv-sound").hidden = false; });
+  }
+  function show(n) {
+    if (n >= list.length) return close();
+    i = Math.max(0, n);
+    elapsed = 0;
+    bars.forEach((b, k) => { b.style.width = k < i ? "100%" : "0"; });
+    const s = list[i];
+    length = s.music ? Math.min(15, s.music) * 1000 : 6000;
+    player.pause();
+    q(".sv-sound").hidden = true;
+    q("img").src = s.image;
+    const a = q(".sv-link"), url = s.link && safeUrl(s.link.url);
+    a.hidden = !url;
+    if (url) {
+      a.href = url;
+      a.textContent = "🔗 " + (s.link.label || new URL(url).hostname);
+      a.style.left = Number(s.link.x) * 100 + "%";
+      a.style.top = Number(s.link.y) * 100 + "%";
+    }
+    const span = (ms) => ms < 3600000 ? `${Math.max(1, Math.floor(ms / 60000))} min` : `${Math.floor(ms / 3600000)} h`;
+    const age = Date.now() - s.createdAt;
+    q(".sv-time").textContent = `há ${span(age)} · some em ${span(STORY_LIFE - age)}` + (s.music ? " · ♫" : "");
+    if (s.music) {
+      if (musicCache[s.id]) sound();
+      else loadMusic([s]).then(() => { if (el.isConnected && list[i] === s) sound(); });
+    }
+  }
+  q(".sv-close").onclick = close;
+  q(".sv-prev").onclick = () => show(i - 1);
+  q(".sv-next").onclick = () => show(i + 1);
+  q(".sv-sound").onclick = sound;
+  q(".sv-link").onclick = () => setTimeout(close, 0);
+  if (onDelete) q(".sv-del").onclick = async () => {
+    paused = true; player.pause();
+    if (!confirm("Apagar este story?")) { paused = false; return; }
+    if (await onDelete(list[i].id)) close(); else paused = false;
+  };
+  el.storyIds = list.map((s) => s.id);
+  el.closeViewer = close;
+  show(0);
+}
+</script>
+<style>
+  .ed { justify-content: flex-start; background: #101319; overflow-y: auto; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .ed .ed-head { width: min(100%, 430px); display: flex; justify-content: space-between; align-items: center; padding: 0 8px 6px 16px; font-weight: 700; flex-shrink: 0; }
+  .ed .sv-stage { width: min(78vw, 300px); border-radius: 18px; background: #000; touch-action: none; }
+  .ed .sv-link { cursor: grab; font-size: 13px; }
+  .ed canvas { cursor: grab; }
+  .ed-hint { font-size: 12px; color: #aab3c5; margin: 8px 0; text-align: center; }
+  .ed-panel { width: min(100%, 430px); padding: 0 16px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+  .ed-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sv.ed .ed-tools button { background: #232936; border-radius: 14px; padding: 13px 4px; }
+  .sv.ed .ed-tools button[aria-pressed="true"] { background: #fff; color: #000; }
+  .ed-box { display: flex; flex-direction: column; gap: 10px; background: #1a1f2a; border-radius: 14px; padding: 12px; }
+  .sv.ed input[type=text], .sv.ed textarea { width: 100%; background: #0d1015; border: 1px solid #394155; border-radius: 12px; color: #fff; padding: 12px; font: 500 16px 'Montserrat', system-ui, sans-serif; resize: none; }
+  .sv.ed input[type=range] { width: 100%; padding: 0; background: transparent; border: 0; accent-color: #fff; }
+  .ed-colors { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sv.ed .ed-colors button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #555d70; padding: 0; }
+  .sv.ed .ed-colors button[aria-pressed="true"] { border: 3px solid #4f9bff; }
+  .sv.ed input[type=checkbox] { width: 20px; height: 20px; min-height: 0; padding: 0; flex: 0 0 auto; accent-color: #fff; }
+  .ed-box label { color: #cdd4e2; font-size: 13px; margin: 0; display: flex; gap: 8px; align-items: center; }
+  .sv.ed .ed-file { background: #fff; color: #000; border-radius: 12px; }
+  .sv.ed .ed-ghost { background: #232936; border-radius: 12px; }
+  .sv.ed .ed-publish { background: linear-gradient(95deg, #6a3fc4, #c9297a 55%, #d9532c); border-radius: 999px; padding: 16px; font-size: 16px; }
+</style>
+<script>
+let myStories = [];
+document.getElementById("storyImg").src = DEFAULT_MARK;
+
+function paintStoryRing() {
+  document.getElementById("storyRing").classList.toggle("has", myStories.length > 0);
+  document.getElementById("storyLabel").textContent = myStories.length ? `Seu story (${myStories.length})` : "Publicar story";
+}
+function pickStory() { document.getElementById("storyFile").click(); }
+function tapStory() { if (myStories.length) openStoryViewer(myStories, deleteStory); else pickStory(); }
+
+async function clearMusic(stories) {
+  for (const s of stories) if (s.music) { try { await dbSet(audioKey(s.id), {}); } catch (e) { console.error(e); } }
+}
+async function deleteStory(id) {
+  try {
+    const all = await readStories();
+    const list = all.filter((s) => s.id !== id);
+    await saveStories(list);
+    await clearMusic(all.filter((s) => s.id === id));
+    myStories = list;
+  } catch (e) {
+    alert(`Não foi possível apagar (${e.message || e}). Tente novamente.`);
+    return false;
+  }
+  paintStoryRing();
+  return true;
+}
+
+async function loadPhoto(file) {
+  // Redesenha a foto já na posição certa (celulares guardam a rotação/espelho no arquivo e cada navegador trata de um jeito)
+  try {
+    if (window.createImageBitmap) {
+      const bm = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const k = Math.min(1, 2400 / Math.max(bm.width, bm.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+      c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+      if (bm.close) bm.close();
+      return c;
+    }
+  } catch (e) { /* cai no modo antigo abaixo */ }
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("foto inválida")); };
+    img.src = url;
+  });
+}
+
+// Corta um trecho de 15 s da música e reduz para o site carregar rápido
+async function clipAudio(buffer, start) {
+  const rate = 22050, secs = Math.min(15, buffer.duration - start);
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new Off(1, Math.ceil(secs * rate), rate);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ctx.destination);
+  src.start(0, start, secs);
+  const data = (await ctx.startRendering()).getChannelData(0);
+  const view = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const text = (o, t) => [...t].forEach((c, k) => view.setUint8(o + k, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + data.length * 2, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, data.length * 2, true);
+  data.forEach((v, k) => view.setInt16(44 + k * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  const url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([view], { type: "audio/wav" })); });
+  return { url, secs };
+}
+
+function openEditor(img) {
+  const colors = ["#ffffff", "#111111", "#ff3d7f", "#ffd23f", "#3fa9ff", "#8b5cf6"];
+  const st = { text: "", color: colors[0], size: 80, bg: true, tx: .5, ty: .35, lx: .5, ly: .72, audio: null, flip: false, musicName: "", sticker: true };
+  const el = document.createElement("div");
+  el.className = "sv ed";
+  el.innerHTML = `
+    <div class="ed-head"><span>Novo story</span><button type="button" class="sv-close" aria-label="Cancelar">✕</button></div>
+    <div class="sv-stage"><canvas width="900" height="1600" aria-label="Prévia do story"></canvas><a class="sv-link" hidden></a></div>
+    <div class="ed-hint">Arraste o texto e o link para mudar de lugar</div>
+    <div class="ed-panel">
+      <div class="ed-tools">
+        <button type="button" data-t="text" aria-pressed="false">Aa Texto</button>
+        <button type="button" data-t="link" aria-pressed="false">🔗 Link</button>
+        <button type="button" data-t="music" aria-pressed="false">♫ Música</button>
+        <button type="button" class="e-flip" aria-pressed="false">↔ Virar foto</button>
+      </div>
+      <div class="ed-box" data-b="text" hidden>
+        <textarea class="e-text" rows="2" maxlength="120" placeholder="Escreva em cima da foto" aria-label="Texto"></textarea>
+        <div class="ed-colors">${colors.map((c, k) => `<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${k + 1}" aria-pressed="${k === 0}"></button>`).join("")}</div>
+        <label>Tamanho <input type="range" class="e-size" min="44" max="150" value="80"></label>
+        <label><input type="checkbox" class="e-bg" checked> Fundo no texto</label>
+      </div>
+      <div class="ed-box" data-b="link" hidden>
+        <input type="text" class="e-url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Cole o link aqui" aria-label="Link">
+        <input type="text" class="e-label" maxlength="30" placeholder="Nome do botão (ex: Agende aqui)" aria-label="Nome do link">
+      </div>
+      <div class="ed-box" data-b="music" hidden>
+        <button type="button" class="ed-file">Escolher música do celular</button>
+        <input type="file" class="e-file" accept="audio/*,.mp3,.m4a,.wav" hidden>
+        <div class="e-info" style="font-size:13px;color:#cdd4e2">Entra um trecho de 15 segundos.</div>
+        <div class="e-cut" hidden>
+          <label><input type="checkbox" class="e-sticker" checked> Mostrar o nome da música na foto</label>
+          <label>Começo <input type="range" class="e-start" min="0" value="0" step="1"></label>
+          <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ed-ghost e-play">▶ Ouvir</button><button type="button" class="ed-ghost e-remove">Tirar música</button></div>
+        </div>
+      </div>
+      <button type="button" class="ed-publish">Publicar story</button>
+    </div>`;
+  document.body.appendChild(el);
+  const q = (s) => el.querySelector(s);
+  const canvas = q("canvas"), ctx = canvas.getContext("2d"), link = q(".sv-link");
+  const player = new Audio();
+  let box = null;
+
+  function lines() {
+    const out = [];
+    st.text.split("\n").forEach((par) => {
+      let line = "";
+      for (let word of par.split(" ")) {
+        const next = line ? line + " " + word : word;
+        if (ctx.measureText(next).width <= 780) { line = next; continue; }
+        if (line) out.push(line);
+        line = "";
+        for (const ch of word) { if (ctx.measureText(line + ch).width > 780) { out.push(line); line = ""; } line += ch; }
+      }
+      out.push(line);
+    });
+    return out;
+  }
+  function draw() {
+    const W = 900, H = 1600;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    const put = (k) => {
+      ctx.save();
+      if (st.flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+      ctx.restore();
+    };
+    ctx.globalAlpha = .35; put(Math.max(W / img.width, H / img.height)); ctx.globalAlpha = 1;
+    put(Math.min(W / img.width, H / img.height));
+    if (st.audio && st.sticker) {   // figurinha de música, como no Instagram
+      let name = st.musicName || "Música"; if (name.length > 26) name = name.slice(0, 25) + "…";
+      ctx.font = "700 40px Montserrat, system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const tw = ctx.measureText(name).width, w = tw + 120, h = 84, x = (W - w) / 2, y = H * .86 - h / 2;
+      ctx.fillStyle = "rgba(255,255,255,.94)";
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 42) : ctx.rect(x, y, w, h); ctx.fill();
+      ctx.fillStyle = "#d9297a"; ctx.fillText("♫", x + 30, y + h / 2 + 2);
+      ctx.fillStyle = "#111"; ctx.fillText(name, x + 84, y + h / 2 + 2);
+    }
+    box = null;
+    if (!st.text.trim()) return;
+    ctx.font = `700 ${st.size}px Montserrat, system-ui, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const l = lines(), lh = st.size * 1.25, w = Math.max(...l.map((t) => ctx.measureText(t).width)) + 50, h = l.length * lh + 30;
+    const x = st.tx * W, y = st.ty * H;
+    box = { x, y, w, h };
+    if (st.bg) { ctx.fillStyle = st.color === "#111111" ? "rgba(255,255,255,.88)" : "rgba(0,0,0,.6)"; ctx.fillRect(x - w / 2, y - h / 2, w, h); }
+    ctx.shadowColor = st.bg ? "transparent" : "rgba(0,0,0,.55)"; ctx.shadowBlur = 12;
+    ctx.fillStyle = st.color;
+    l.forEach((t, k) => ctx.fillText(t, x, y - (l.length - 1) * lh / 2 + k * lh));
+    ctx.shadowBlur = 0;
+  }
+  function linkData() {
+    let url = q(".e-url").value.trim();
+    if (!url) return null;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+    try { if (!safeUrl(url) || !new URL(url).hostname.includes(".")) return false; } catch (e) { return false; }
+    return { url, label: q(".e-label").value.trim(), x: st.lx, y: st.ly };
+  }
+  function paintLink() {
+    const d = linkData();
+    link.hidden = !d;
+    if (!d) return;
+    link.textContent = "🔗 " + (d.label || new URL(d.url).hostname);
+    link.style.left = st.lx * 100 + "%"; link.style.top = st.ly * 100 + "%";
+  }
+  // Arrastar texto e link
+  function drag(target, isLink) {
+    target.addEventListener("pointerdown", (e) => {
+      if (!isLink && !box) return;
+      e.preventDefault();
+      target.setPointerCapture(e.pointerId);
+      const r = canvas.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      const ox = isLink ? st.lx : st.tx, oy = isLink ? st.ly : st.ty;
+      const clamp = (v) => Math.max(.08, Math.min(.92, v));
+      target.onpointermove = (m) => {
+        const x = clamp(ox + (m.clientX - sx) / r.width), y = clamp(oy + (m.clientY - sy) / r.height);
+        if (isLink) { st.lx = x; st.ly = y; paintLink(); } else { st.tx = x; st.ty = y; draw(); }
+      };
+      target.onpointerup = target.onpointercancel = () => { target.onpointermove = null; };
+    });
+  }
+  drag(canvas, false); drag(link, true);
+
+  el.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
+    const open = b.getAttribute("aria-pressed") !== "true";
+    el.querySelectorAll("[data-t]").forEach((o) => o.setAttribute("aria-pressed", String(o === b && open)));
+    el.querySelectorAll("[data-b]").forEach((p) => p.hidden = !(open && p.dataset.b === b.dataset.t));
+    if (open) q(`[data-b="${b.dataset.t}"]`).scrollIntoView({ block: "nearest" });
+  });
+  q(".e-flip").onclick = (e) => { st.flip = !st.flip; e.currentTarget.setAttribute("aria-pressed", String(st.flip)); draw(); };
+  q(".e-text").oninput = (e) => { st.text = e.target.value; draw(); };
+  q(".e-size").oninput = (e) => { st.size = Number(e.target.value); draw(); };
+  q(".e-bg").onchange = (e) => { st.bg = e.target.checked; draw(); };
+  el.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => {
+    st.color = b.dataset.c;
+    el.querySelectorAll("[data-c]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    draw();
+  });
+  q(".e-url").oninput = q(".e-label").oninput = paintLink;
+
+  const stop = () => { player.pause(); q(".e-play").textContent = "▶ Ouvir"; };
+  q(".ed-file").onclick = () => q(".e-file").click();
+  q(".e-file").onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    stop();
+    q(".e-info").textContent = "Abrindo música…";
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      const raw = await file.arrayBuffer();
+      st.audio = await new Promise((res, rej) => ac.decodeAudioData(raw, res, rej));
+      ac.close();
+    } catch (err) { st.audio = null; q(".e-cut").hidden = true; q(".e-info").textContent = "Não consegui abrir essa música. Tente um arquivo MP3 ou M4A."; return; }
+    q(".e-start").max = Math.max(0, Math.floor(st.audio.duration - 15));
+    q(".e-start").value = 0;
+    q(".e-cut").hidden = false;
+    q(".e-info").textContent = `♫ ${file.name} · começa em 0:00`;
+    q(".e-info").dataset.name = file.name;
+    st.musicName = file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+    draw();
+  };
+  q(".e-sticker").onchange = (e) => { st.sticker = e.target.checked; draw(); };
+  q(".e-start").oninput = (e) => {
+    stop();
+    const s = Number(e.target.value);
+    q(".e-info").textContent = `♫ ${q(".e-info").dataset.name} · começa em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  q(".e-play").onclick = async () => {
+    if (!player.paused) return stop();
+    player.src = SILENCE; player.play().catch(() => {});
+    const clip = await clipAudio(st.audio, Number(q(".e-start").value));
+    player.src = clip.url; player.onended = stop;
+    player.play().then(() => { q(".e-play").textContent = "⏸ Parar"; }).catch(stop);
+  };
+  q(".e-remove").onclick = () => { stop(); st.audio = null; draw(); q(".e-cut").hidden = true; q(".e-info").textContent = "Entra um trecho de 15 segundos."; };
+
+  const close = () => { stop(); el.remove(); };
+  q(".sv-close").onclick = close;
+  const btn = q(".ed-publish");
+  btn.onclick = async () => {
+    const d = linkData();
+    if (d === false) { alert("Esse link não parece válido. Confira e tente de novo."); return; }
+    btn.disabled = true; btn.textContent = "Publicando…";
+    stop();
+    try {
+      draw();
+      const story = { id: String(Date.now()), image: canvas.toDataURL("image/jpeg", .75), link: d, createdAt: Date.now() };
+      if (st.audio) {
+        const clip = await clipAudio(st.audio, Number(q(".e-start").value));
+        await dbSet(audioKey(story.id), { audio: clip.url });
+        story.music = clip.secs;
+        musicCache[story.id] = clip.url;
+      }
+      const all = [...(await readStories()), story];
+      const list = all.slice(-10);
+      await saveStories(list);
+      await clearMusic(all.slice(0, -10));
+      myStories = list;
+    } catch (err) {
+      alert(`Não foi possível publicar (${err.message || err}). Tente novamente.`);
+      btn.disabled = false; btn.textContent = "Publicar story";
+      return;
+    }
+    close(); paintStoryRing();
+  };
+  draw();
+  if (document.fonts) document.fonts.load("700 80px Montserrat").then(draw).catch(() => {});
+}
+
+document.getElementById("storyFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try { openEditor(await loadPhoto(file)); }
+  catch (err) { alert("Não consegui abrir essa foto. Escolha outra."); }
+});
+paintStoryRing();
+watchStories((list) => { myStories = list; paintStoryRing(); loadMusic(list); });
+</script>
+<style>
+  html { background: var(--bottom, #8FAAD3); }
+  body { background: linear-gradient(180deg, var(--top, #C4D5EE), var(--bottom, #8FAAD3)) fixed; color: var(--ink, #111); font-family: 'Montserrat', system-ui, sans-serif; }
+  .wrap { padding: calc(20px + env(safe-area-inset-top, 0px)) 18px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .logo { max-width: 130px; margin-bottom: 8px; }
+  .eyebrow, .eyebrow svg { color: var(--ink, #111); }
+  h1 { font-family: 'Montserrat', sans-serif; font-size: 27px; margin-bottom: 18px; }
+  .ribbon { display: none; }
+  .panel, .card, .edit-form, .note { background: #fff; border: 0; border-radius: 20px; color: var(--ink, #111); box-shadow: 0 8px 22px rgba(25,45,85,.14); }
+  label { color: #333; font-size: 14px; font-weight: 600; }
+  input { background: #fff; color: var(--ink, #111); border: 2px solid color-mix(in srgb, var(--top) 55%, #fff); border-radius: 12px; min-height: 50px; font-size: 16px; }
+  input:focus { border-color: var(--brand); }
+  .btn-gold, .btn-icon { background: var(--brand); color: #fff; border-radius: 12px; }
+  .btn-gold { min-height: 52px; font-size: 16px; }
+  .btn-icon { width: 56px; }
+  .btn-remove, .edit-toggle { color: var(--brand); border-color: var(--brand); }
+  .card-name, .card-progress, .last-stamp, .client-name, .client-cpf, .client-last, .empty-state, .loading, .link-btn, .reset-redeemed { color: #222; }
+  .client-name { font-size: 16px; } .client-cpf, .client-last { font-size: 13px; }
+  .client-stamps, .redeemed, .msg { color: var(--brand); }
+  .client-item { border-color: color-mix(in srgb, var(--top) 35%, #fff); }
+  .stamp { border-color: color-mix(in srgb, var(--top) 80%, var(--bottom)); color: #555; }
+  .stamp.filled, .rank-badge { background: var(--brand); color: #fff; box-shadow: none; }
+  .footer { color: #222; font-size: 11px; }
+  .link-btn { font-size: 14px; }
+  .home-card { background: #fff; border-radius: 20px; padding: 18px; box-shadow: 0 8px 22px rgba(25,45,85,.14); margin-bottom: 16px; }
+  .story-me { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .story-wrap { position: relative; }
+  .story-ring { width: 96px; height: 96px; border-radius: 50%; padding: 4px; background: color-mix(in srgb, var(--top) 80%, var(--bottom)); display: block; }
+  .story-ring.has { background: linear-gradient(45deg, #f9a03f, #d9297a 55%, #7b3fd1); }
+  .story-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: contain; background: #fff; border: 3px solid #fff; padding: 6px; }
+  .story-add { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; border: 3px solid #fff; font: 700 22px/1 system-ui; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .tile { background: #fff; color: var(--ink, #111); border-radius: 18px; padding: 16px 10px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; box-shadow: 0 8px 22px rgba(25,45,85,.14); border: 0; font-family: inherit; }
+  .tile span { font-size: 26px; }
+  .subtabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .subtabs button { flex: 1; min-height: 44px; border-radius: 999px; background: #fff; color: var(--ink, #111); font-weight: 600; font-size: 14px; }
+  .subtabs button.on { background: var(--brand); color: #fff; }
+  .hidden { display: none !important; }
+  .navbar { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; background: #fff; display: flex; justify-content: center; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 20px rgba(25,45,85,.18); }
+  .navbar button { flex: 1; max-width: 92px; background: transparent; color: #667; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-radius: 12px; }
+  .navbar button span { font-size: 22px; }
+  .navbar button.on { color: var(--brand); background: color-mix(in srgb, var(--top) 45%, #fff); }
+  /* Tela de assinatura: caixa branca com letras escuras, legível em qualquer tema */
+  .paywall { background: rgba(15,22,38,.72); }
+  .paywall-box { background: #fff; border: 0; color: #111; box-shadow: 0 12px 34px rgba(0,0,0,.28); }
+  .paywall-box h2 { color: #111; font-size: 28px; }
+  .paywall-box p { color: #333; }
+  .paywall-box .btn-gold { background: var(--brand); color: #fff; }
+  .paywall-box .link-btn { color: #444; font-size: 14px; margin-top: 8px; }
+</style>
+<nav class="navbar" aria-label="Menu">
+  <button type="button" data-go="inicio" onclick="go('inicio')"><span>🏠</span>Início</button>
+  <button type="button" data-go="clientes" onclick="go('clientes')"><span>👥</span>Clientes</button>
+  <button type="button" data-go="cadastro" onclick="go('cadastro')"><span>➕</span>Cadastrar</button>
+  <button type="button" data-go="ranking" onclick="go('ranking')"><span>🏆</span>Ranking</button>
+  <button type="button" data-go="ajustes" onclick="go('ajustes')"><span>⚙️</span>Ajustes</button>
+</nav>
+<script>
+const byId = (id) => document.getElementById(id);
+function hideHome() { ["homeArea", "tiles"].forEach((id) => byId(id).classList.add("hidden")); }
+function markNav(tab) { document.querySelectorAll(".navbar button").forEach((b) => b.classList.toggle("on", b.dataset.go === tab)); }
+function go(tab, sub) {
+  closeAllPanels();
+  currentCustomer = null; editingCustomer = false; cameFromList = false;
+  byId("cpf").value = "";
+  byId("result").classList.add("hidden"); byId("result").innerHTML = "";
+  byId("homeArea").classList.toggle("hidden", tab !== "inicio");
+  byId("tiles").classList.toggle("hidden", tab !== "inicio");
+  byId("lookupForm").classList.toggle("hidden", tab !== "inicio");
+  byId("subtabs").classList.toggle("hidden", tab !== "ajustes");
+  const show = (id) => byId(id).classList.remove("hidden");
+  if (tab === "clientes") { show("clientesPanel"); loadClientList(); }
+  if (tab === "ranking") { show("rankingPanel"); loadRanking(); }
+  if (tab === "link") { show("linkPanel"); byId("linkMsg").classList.add("hidden"); renderLink(); }
+  if (tab === "cadastro") { show("cadastroPanel"); byId("cadastroMsg").classList.add("hidden"); }
+  if (tab === "ajustes") {
+    sub = sub || "salao";
+    show(sub === "textos" ? "textosPanel" : "settingsPanel");
+    document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("on", b.dataset.sub === sub));
+  }
+  markNav(tab);
+  window.scrollTo(0, 0);
+}
+// Ao abrir uma cliente (pela busca ou pela lista), esconde o restante
+const openFromList = abrirCliente, lookup = handleLookup, back = resetLookup;
+abrirCliente = (cpf) => { hideHome(); return openFromList(cpf); };
+handleLookup = () => { if (formatCPF(byId("cpf").value)) hideHome(); return lookup(); };
+resetLookup = () => { const list = cameFromList; back(); ["homeArea", "tiles"].forEach((id) => byId(id).classList.toggle("hidden", list)); markNav(list ? "clientes" : "inicio"); };
+byId("cpf").addEventListener("keydown", (e) => { if (e.key === "Enter") hideHome(); });
+go("inicio");
+ready.then(openFromUrlToken);
+</script>
+</body>
+</html>

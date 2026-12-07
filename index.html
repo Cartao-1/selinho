@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Selinho — cartão fidelidade digital com CPF</title>
+<meta name="description" content="Cartão fidelidade no celular do cliente, sem app e sem papel. Você carimba pelo painel e ele confere os selinhos com o CPF. Teste 3 dias grátis." />
+<meta name="theme-color" content="#EEF2FB" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #EEF2FB; --paper-2: #E2E8F7; --ink: #0E1020; --muted: #4F5675; --line: #C5CEE8;
+    --cobalt: #3156E8; --cobalt-dark: #2243C4; --heart: #FF6FA5; --white: #fff; --on-cobalt: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #0E1020; --paper-2: #151937; --ink: #EEF2FB; --muted: #A2AACE; --line: #2A3055; --white: #1B2042; --cobalt: #5E7CFF; --cobalt-dark: #7E96FF; --on-cobalt: #0E1020; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--paper); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 400 17px/1.55 'Figtree', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -.025em; margin: 0; }
+  .wrap { width: min(1080px, 100% - 40px); margin-inline: auto; }
+
+  /* topo */
+  header { padding: 18px 0; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 800 23px 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+  .brand svg { width: 26px; height: 26px; }
+  nav { display: flex; align-items: center; gap: 18px; }
+  nav a.plain { text-decoration: none; font-weight: 500; font-size: 15px; color: var(--muted); }
+  nav a.plain:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 24px; border-radius: 999px;
+    background: var(--cobalt); color: var(--on-cobalt); font: 700 16px 'Figtree', sans-serif; text-decoration: none; border: 0; cursor: pointer; transition: background .15s; }
+  .btn:hover { background: var(--cobalt-dark); }
+  .btn.sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+  .btn.ghost:hover { box-shadow: inset 0 0 0 2px var(--ink); background: transparent; }
+
+  /* hero */
+  .hero { display: grid; gap: 40px; padding: 28px 0 72px; align-items: center; }
+  .hero h1 { font-size: clamp(40px, 8.4vw, 76px); line-height: .98; font-weight: 800; max-width: 12ch; }
+  .hero p.lead { font-size: clamp(18px, 2.4vw, 21px); color: var(--muted); max-width: 34ch; margin: 22px 0 28px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .fine { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+
+  .stampcard { background: var(--cobalt); color: #fff; border-radius: 32px; padding: 26px; box-shadow: 0 24px 50px -24px rgba(49,86,232,.6); max-width: 440px; width: 100%; justify-self: center; }
+  .sc-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; margin-bottom: 18px; }
+  .sc-head b { font: 800 20px 'Bricolage Grotesque', sans-serif; letter-spacing: -.01em; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; }
+  .slot { aspect-ratio: 1; border-radius: 50%; border: 0; background: #fff; color: #345; font: 600 15px 'Figtree', sans-serif; cursor: pointer; position: relative; display: grid; place-items: center; padding: 0; }
+  .slot:hover:not(.on) { background: #E4EBFF; }
+  .slot.on { background: #0E1020; color: #fff; animation: pop .35s cubic-bezier(.34,1.56,.64,1); }
+  .slot.on::after { content: "✓"; font-size: 20px; }
+  .slot.on span { display: none; }
+  .slot.heart { background: none; border-radius: 0; }
+  .slot.heart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .slot.heart path { fill: #fff; transition: fill .2s; }
+  .slot.heart:hover path { fill: #E4EBFF; }
+  .slot.heart.on path { fill: var(--heart); }
+  .slot.heart.on::after { content: none; }
+  .slot.heart .t { position: relative; font-size: 10px; font-weight: 800; color: #0E1020; letter-spacing: .02em; margin-top: -3px; }
+  .slot.heart.on span { display: block; }
+  @keyframes pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+  .sc-foot { margin: 20px 0 0; min-height: 3.1em; font-weight: 600; text-align: center; }
+  .sc-reset { background: none; border: 0; color: #fff; text-decoration: underline; font: 500 14px 'Figtree'; cursor: pointer; display: block; margin: 6px auto 0; opacity: .85; }
+
+  /* seções */
+  section { padding: 64px 0; }
+  section.tint { background: var(--paper-2); }
+  .head { max-width: 22ch; font-size: clamp(30px, 5vw, 48px); line-height: 1.04; font-weight: 800; }
+  .sub { color: var(--muted); max-width: 52ch; margin: 14px 0 0; }
+
+  .steps { list-style: none; counter-reset: s; padding: 0; margin: 40px 0 0; display: grid; gap: 0; border-top: 2px solid var(--ink); }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 56px 1fr; gap: 6px 12px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .steps li::before { content: counter(s); font: 800 40px/1 'Bricolage Grotesque', sans-serif; color: var(--cobalt); grid-row: span 2; }
+  .steps h3 { font-size: 22px; }
+  .steps p { margin: 0; color: var(--muted); max-width: 52ch; }
+
+  .feats { display: grid; gap: 0 56px; margin-top: 40px; }
+  .feat { padding: 20px 0; border-top: 1px solid var(--line); }
+  .feat h3 { font-size: 20px; margin-bottom: 4px; }
+  .feat p { margin: 0; color: var(--muted); }
+
+  .price { display: grid; gap: 32px; align-items: center; }
+  .plan { background: var(--white); border: 2px solid var(--ink); border-radius: 28px; padding: 32px; max-width: 460px; }
+  .plan .amount { font: 800 clamp(52px, 9vw, 72px)/1 'Bricolage Grotesque', sans-serif; letter-spacing: -.04em; }
+  .plan .amount small { font: 500 18px 'Figtree'; letter-spacing: 0; color: var(--muted); }
+  .plan ul { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; gap: 10px; }
+  .plan li { padding-left: 28px; position: relative; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--cobalt); font-weight: 800; }
+  .plan .btn { width: 100%; }
+
+  details { border-top: 1px solid var(--line); padding: 18px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font: 600 19px 'Figtree'; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 24px; line-height: 1; color: var(--cobalt); }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin: 10px 0 0; max-width: 62ch; }
+
+  .final { text-align: left; }
+  .final .head { max-width: 16ch; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (min-width: 860px) {
+    .hero { grid-template-columns: 1.1fr .9fr; padding-bottom: 96px; }
+    .feats { grid-template-columns: 1fr 1fr; }
+    .price { grid-template-columns: 1fr 1fr; }
+    .steps li { grid-template-columns: 80px 260px 1fr; align-items: baseline; }
+    .steps li::before { grid-row: auto; }
+  }
+  @media (max-width: 480px) { nav a.plain { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Selinho, página inicial">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6FA5" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg>
+      Selinho
+    </a>
+    <nav>
+      <a class="plain" href="#como">Como funciona</a>
+      <a class="plain" href="#preco">Preço</a>
+      <a class="plain" href="login.html">Entrar</a>
+      <a class="btn sm" href="criar.html">Testar grátis</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>O cliente volta. O cartão não se perde.</h1>
+      <p class="lead">Cartão fidelidade no celular do seu cliente. Ele vê os selinhos com o CPF, sem instalar nada. Você carimba pelo painel.</p>
+      <div class="cta-row">
+        <a class="btn" href="criar.html">Testar 3 dias grátis</a>
+        <a class="btn ghost" href="#como">Ver como funciona</a>
+      </div>
+      <p class="fine">Não pede cartão de crédito. Cancele quando quiser.</p>
+    </div>
+
+    <div class="stampcard" aria-label="Exemplo de cartão fidelidade. Toque nos círculos para carimbar.">
+      <div class="sc-head"><b>Seu cartão</b><span id="scCount">0 de 10</span></div>
+      <div class="grid" id="scGrid"></div>
+      <p class="sc-foot" id="scFoot" aria-live="polite">Toque nos círculos para carimbar.</p>
+      <button class="sc-reset" id="scReset" type="button" hidden>Zerar o cartão</button>
+    </div>
+  </div>
+
+  <section class="tint" id="como">
+    <div class="wrap">
+      <h2 class="head">Pronto em cinco minutos</h2>
+      <ol class="steps">
+        <li><h3>Monte o seu cartão</h3><p>Coloque o nome, a logo e a cor do seu negócio. Escolha quantos selos valem um prêmio e qual é o prêmio.</p></li>
+        <li><h3>Cadastre os clientes</h3><p>Digite nome e CPF no painel. Cliente novo também pode ser cadastrado na hora do primeiro selo.</p></li>
+        <li><h3>Carimbe a cada visita</h3><p>Um toque adiciona o selo. Quando o cartão completa, o painel avisa que o prêmio é dele.</p></li>
+        <li><h3>Ele confere no link</h3><p>Você manda o link ou deixa o QR code no balcão. O cliente digita o CPF e vê o cartão, sem baixar app.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2 class="head">O que já vem no painel</h2>
+      <div class="feats">
+        <div class="feat"><h3>Clientes e ranking</h3><p>Busque por nome, telefone ou CPF e veja quem mais volta.</p></div>
+        <div class="feat"><h3>Stories de 24 horas</h3><p>Publique promoções no cartão. Elas somem sozinhas no dia seguinte.</p></div>
+        <div class="feat"><h3>Link próprio e QR code</h3><p>Seu endereço, como <i>cartao.html?s=studio-bia</i>, e um QR code pronto para imprimir.</p></div>
+        <div class="feat"><h3>Sua logo e suas cores</h3><p>O cartão fica com a cara do seu negócio, não com a nossa.</p></div>
+        <div class="feat"><h3>Botões de contato</h3><p>WhatsApp, Instagram e link de agenda aparecem no cartão do cliente.</p></div>
+        <div class="feat"><h3>Dados só seus</h3><p>Cada conta enxerga apenas os próprios clientes. Nada se mistura com outros negócios.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tint" id="preco">
+    <div class="wrap price">
+      <div>
+        <h2 class="head">Um plano, tudo incluído</h2>
+        <p class="sub">Sem taxa por cliente e sem limite de selos. Você testa 3 dias antes de pagar qualquer coisa.</p>
+      </div>
+      <div class="plan">
+        <div class="amount">R$&nbsp;29<small>,90 / mês</small></div>
+        <!-- PREÇO DE EXEMPLO: troque aqui para o valor que você quiser cobrar -->
+        <ul>
+          <li>Clientes e selos ilimitados</li>
+          <li>Link próprio e QR code</li>
+          <li>Logo, cores e textos personalizados</li>
+          <li>Stories de 24 horas</li>
+          <li>Suporte por WhatsApp</li>
+        </ul>
+        <a class="btn" href="criar.html">Começar teste grátis</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2 class="head">Perguntas frequentes</h2>
+      <div style="margin-top:32px">
+        <details><summary>O cliente precisa instalar um aplicativo?</summary><p>Não. Ele abre o link no navegador do celular, digita o CPF e vê o cartão.</p></details>
+        <details><summary>Preciso informar cartão de crédito para testar?</summary><p>Não. Você cria a conta com e-mail e senha e usa tudo por 3 dias.</p></details>
+        <details><summary>O que acontece quando o teste acaba?</summary><p>O painel pede a assinatura e o cartão dos clientes sai do ar até você assinar. Seus clientes e selos continuam guardados.</p></details>
+        <details><summary>Os dados dos meus clientes ficam seguros?</summary><p>Cada negócio tem os dados separados no banco: ninguém enxerga clientes de outra conta. O telefone do cliente aparece só no seu painel, nunca na página pública.</p></details>
+        <details><summary>Qualquer pessoa pode ver o cartão de um cliente?</summary><p>Só quem digitar o CPF dele no link do seu negócio, e vê apenas nome e selos. Avise seus clientes que o CPF é usado só para o cartão.</p></details>
+        <details><summary>Posso cancelar quando quiser?</summary><p>Sim. É só não renovar o mês seguinte. Se quiser apagar tudo, fale com o suporte.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="tint final">
+    <div class="wrap">
+      <h2 class="head">Comece a carimbar hoje</h2>
+      <p class="sub">Crie a conta, cadastre o primeiro cliente e mande o link.</p>
+      <p style="margin-top:28px"><a class="btn" href="criar.html">Testar 3 dias grátis</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> Selinho</span>
+    <span><a href="login.html">Entrar</a> · <a href="criar.html">Criar conta</a></span>
+  </div>
+</footer>
+
+<script>
+document.getElementById("yr").textContent = new Date().getFullYear();
+(function () {
+  const TOTAL = 10, HEART = "M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z";
+  const grid = document.getElementById("scGrid"), count = document.getElementById("scCount"),
+        foot = document.getElementById("scFoot"), reset = document.getElementById("scReset");
+  const slots = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "slot"; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", i === TOTAL - 1 ? "Selo grátis" : "Selo " + (i + 1));
+    if (i === TOTAL - 1) { b.classList.add("heart"); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg><span class="t">GRÁTIS</span>`; }
+    else b.innerHTML = `<span>${i + 1}</span>`;
+    b.addEventListener("click", () => toggle(i));
+    grid.appendChild(b); slots.push(b);
+  }
+  function toggle(i) {
+    // carimbar um círculo preenche todos até ele; tocar no último selo ativo desfaz
+    const on = slots.filter((s) => s.classList.contains("on")).length;
+    const target = (i + 1 === on) ? i : i + 1;
+    slots.forEach((s, k) => { const v = k < target; s.classList.toggle("on", v); s.setAttribute("aria-pressed", v); });
+    update(target);
+  }
+  function update(n) {
+    count.textContent = n + " de " + TOTAL;
+    reset.hidden = n === 0;
+    if (n === 0) foot.textContent = "Toque nos círculos para carimbar.";
+    else if (n < TOTAL) foot.textContent = n === TOTAL - 1 ? "Falta 1 selinho para o prêmio." : "Faltam " + (TOTAL - n) + " selinhos para o prêmio.";
+    else foot.textContent = "Cartão completo! O prêmio é do cliente.";
+  }
+  reset.addEventListener("click", () => { slots.forEach((s) => { s.classList.remove("on"); s.setAttribute("aria-pressed", "false"); }); update(0); });
+})();
+</script>
+</body>
+</html>

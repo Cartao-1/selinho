@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Entrar — Selinho</title>
+<meta name="theme-color" content="#EEF2FB" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="client.js"></script>
+<script>if(typeof window.supa==="undefined"){window.supa=null;document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;z-index:9999;left:0;right:0;top:0;padding:12px 16px;background:#b3261e;color:#fff;font:600 14px system-ui;text-align:center";d.textContent="Faltam os arquivos config.js e client.js no site. Envie os dois para o GitHub, na mesma pasta do login.html.";document.body.appendChild(d)})}</script>
+<style>
+  :root {
+    --paper: #EEF2FB; --ink: #0E1020; --muted: #5A6180; --line: #CBD3EA;
+    --cobalt: #3156E8; --cobalt-dark: #2243C4; --heart: #FF6FA5; --err: #B3261E; --ok: #1B7F4B; --white: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #0E1020; --ink: #EEF2FB; --muted: #9AA3C7; --line: #2A3055; --white: #171A33; --cobalt: #6B87FF; --cobalt-dark: #8CA1FF; --err: #FF8A80; --ok: #6FD6A0; }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0; min-height: 100dvh; color: var(--ink); background: var(--paper);
+    font: 400 16px/1.5 'Figtree', system-ui, sans-serif; display: grid; grid-template-columns: 1fr; }
+  a { color: var(--cobalt); }
+  .side { display: none; }
+  main { padding: 28px 20px 48px; max-width: 460px; width: 100%; margin: 0 auto; align-self: center; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none;
+    font: 800 22px 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; margin-bottom: 32px; }
+  .brand svg { width: 26px; height: 26px; }
+  h1 { font: 800 clamp(30px, 6vw, 40px)/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.025em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 24px; }
+  .tabs button { border: 0; background: transparent; color: var(--muted); font: 600 15px 'Figtree', sans-serif; min-height: 44px; border-radius: 9px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 3px rgba(14,16,32,.15); }
+  form { display: grid; gap: 16px; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+  input { font: 400 16px 'Figtree', sans-serif; color: var(--ink); background: var(--white); border: 1.5px solid var(--line);
+    border-radius: 12px; min-height: 50px; padding: 0 14px; width: 100%; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  input[aria-invalid="true"] { border-color: var(--err); }
+  .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .btn { border: 0; background: var(--cobalt); color: #fff; font: 700 16px 'Figtree', sans-serif; min-height: 52px; border-radius: 12px; cursor: pointer; }
+  .btn:hover { background: var(--cobalt-dark); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .linkbtn { background: none; border: 0; color: var(--cobalt); font: 600 14px 'Figtree', sans-serif; cursor: pointer; padding: 6px 0; text-align: left; }
+  .msg { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; }
+  .msg.err { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
+  .msg.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .hidden { display: none !important; }
+  .slugrow { display: flex; align-items: center; gap: 0; }
+  .slugrow span { background: var(--line); color: var(--muted); font-weight: 400; font-size: 13px; padding: 0 10px; min-height: 50px; display: flex; align-items: center; border-radius: 12px 0 0 12px; white-space: nowrap; }
+  .slugrow input { border-radius: 0 12px 12px 0; }
+  .fine { font-size: 13px; color: var(--muted); margin-top: 20px; }
+
+  @media (min-width: 900px) {
+    body { grid-template-columns: 1fr 1fr; }
+    .side { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 28px; padding: 48px;
+      background: var(--cobalt); color: #fff; }
+    .side p { font: 800 34px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; max-width: 14ch; margin: 0; }
+    .mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; background: rgba(255,255,255,.14); padding: 20px; border-radius: 24px; width: min(340px, 100%); }
+    .mini i { aspect-ratio: 1; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--ink); font: 600 13px 'Figtree'; font-style: normal; }
+    .mini i.on { background: var(--ink); color: #fff; }
+    .mini i.heart { background: var(--heart); color: var(--ink); }
+    main { padding: 48px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .btn { transition: background .15s; } }
+</style>
+</head>
+<body>
+<aside class="side" aria-hidden="true">
+  <p>Cada visita vira um selinho.</p>
+  <div class="mini"><i class="on">✓</i><i class="on">✓</i><i class="on">✓</i><i class="on">✓</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i class="heart">♥</i></div>
+</aside>
+
+<main>
+  <a class="brand" href="index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6FA5" d="M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z"/></svg>
+    Selinho
+  </a>
+
+  <!-- Entrar / Criar -->
+  <section id="viewAuth">
+    <h1 id="title">Entrar no painel</h1>
+    <p class="sub" id="subtitle">Use o e-mail e a senha que você cadastrou.</p>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Entrar</button>
+      <button type="button" role="tab" id="tabSignup" aria-selected="false">Criar conta</button>
+    </div>
+
+    <form id="formLogin" novalidate>
+      <label>E-mail <input id="liEmail" type="email" autocomplete="email" inputmode="email" required /></label>
+      <label>Senha <input id="liPass" type="password" autocomplete="current-password" required /></label>
+      <p class="msg err hidden" id="liErr" role="alert"></p>
+      <button class="btn" type="submit" id="liBtn">Entrar</button>
+      <button class="linkbtn" type="button" id="goForgot">Esqueci minha senha</button>
+    </form>
+
+  </section>
+
+  <!-- Recuperar senha -->
+  <section id="viewForgot" class="hidden">
+    <h1>Recuperar senha</h1>
+    <p class="sub">Digite seu e-mail. Enviamos um link para criar uma senha nova.</p>
+    <form id="formForgot" novalidate>
+      <label>E-mail <input id="fgEmail" type="email" autocomplete="email" inputmode="email" required /></label>
+      <p class="msg err hidden" id="fgErr" role="alert"></p>
+      <p class="msg ok hidden" id="fgOk" role="status"></p>
+      <button class="btn" type="submit" id="fgBtn">Enviar link</button>
+      <button class="linkbtn" type="button" id="backLogin1">Voltar para entrar</button>
+    </form>
+  </section>
+
+  <!-- Nova senha (vindo do e-mail) -->
+  <section id="viewReset" class="hidden">
+    <h1>Crie uma senha nova</h1>
+    <p class="sub">Escolha uma senha com pelo menos 8 caracteres.</p>
+    <form id="formReset" novalidate>
+      <label>Nova senha <input id="rsPass" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <p class="msg err hidden" id="rsErr" role="alert"></p>
+      <button class="btn" type="submit" id="rsBtn">Salvar senha</button>
+    </form>
+  </section>
+
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id) => $(id).classList.remove("hidden");
+const hide = (id) => $(id).classList.add("hidden");
+const VIEWS = ["viewAuth", "viewForgot", "viewReset"];
+function view(id) { VIEWS.forEach((v) => (v === id ? show(v) : hide(v))); window.scrollTo(0, 0); }
+function setErr(id, text) { const el = $(id); if (!text) { el.classList.add("hidden"); return; } el.textContent = text; el.classList.remove("hidden"); }
+function busy(btn, on, label) { btn.disabled = on; if (label) btn.textContent = on ? "Aguarde…" : label; }
+
+function friendly(e) {
+  const m = (e && e.message || "").toLowerCase();
+  if (m.includes("invalid login")) return "E-mail ou senha incorretos.";
+  if (m.includes("already registered") || m.includes("already been registered")) return "Esse e-mail já tem conta. Use “Entrar” ou recupere a senha.";
+  if (m.includes("not confirmed")) return "Confirme seu e-mail antes de entrar. Procure a mensagem que enviamos (veja o spam).";
+  if (m.includes("rate limit") || m.includes("too many") || m.includes("seconds")) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
+  if (m.includes("password") && (m.includes("short") || m.includes("least") || m.includes("weak"))) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (m.includes("valid email") || m.includes("invalid email")) return "Digite um e-mail válido.";
+  if (m.includes("failed to fetch") || m.includes("network")) return "Sem conexão. Verifique a internet e tente de novo.";
+  return "Algo deu errado. Tente de novo em instantes.";
+}
+const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function slugify(t) {
+  return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/g, "");
+}
+const slugOk = (v) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v);
+
+function setTab() {
+  $("title").textContent = "Entrar no painel";
+  $("subtitle").textContent = "Use o e-mail e a senha que você cadastrou.";
+}
+$("tabLogin").onclick = () => setTab();
+$("tabSignup").onclick = () => { location.href = "criar.html"; };
+$("goForgot").onclick = () => { $("fgEmail").value = $("liEmail").value; view("viewForgot"); };
+$("backLogin1").onclick = () => { view("viewAuth"); setTab(); };
+
+// ── Entrar ──
+$("formLogin").addEventListener("submit", async (e) => {
+  e.preventDefault(); setErr("liErr");
+  if (!supa) return setErr("liErr", "O sistema ainda não foi configurado (config.js).");
+  const email = $("liEmail").value.trim(), password = $("liPass").value;
+  if (!validEmail(email)) return setErr("liErr", "Digite um e-mail válido.");
+  if (!password) return setErr("liErr", "Digite sua senha.");
+  busy($("liBtn"), true, "Entrar");
+  const { error } = await supa.auth.signInWithPassword({ email, password });
+  if (error) { busy($("liBtn"), false, "Entrar"); return setErr("liErr", friendly(error)); }
+  location.replace("painel.html");
+});
+
+// ── Esqueci a senha ──
+$("formForgot").addEventListener("submit", async (e) => {
+  e.preventDefault(); setErr("fgErr"); hide("fgOk");
+  const email = $("fgEmail").value.trim();
+  if (!supa) return setErr("fgErr", "O sistema ainda não foi configurado (config.js).");
+  if (!validEmail(email)) return setErr("fgErr", "Digite um e-mail válido.");
+  busy($("fgBtn"), true, "Enviar link");
+  const { error } = await supa.auth.resetPasswordForEmail(email, { redirectTo: new URL("login.html", location.href).href });
+  busy($("fgBtn"), false, "Enviar link");
+  if (error) return setErr("fgErr", friendly(error));
+  $("fgOk").textContent = "Se esse e-mail tiver conta, o link já está a caminho. Confira também o spam.";
+  show("fgOk");
+});
+
+// ── Nova senha ──
+$("formReset").addEventListener("submit", async (e) => {
+  e.preventDefault(); setErr("rsErr");
+  const password = $("rsPass").value;
+  if (password.length < 8) return setErr("rsErr", "A senha precisa ter pelo menos 8 caracteres.");
+  busy($("rsBtn"), true, "Salvar senha");
+  const { error } = await supa.auth.updateUser({ password });
+  if (error) { busy($("rsBtn"), false, "Salvar senha"); return setErr("rsErr", friendly(error)); }
+  location.replace("painel.html");
+});
+
+// ── Estado inicial ──
+(async function init() {
+  if (location.hash === "#criar") { location.replace("criar.html"); return; }
+  window.addEventListener("hashchange", () => { if (location.hash === "#criar") location.replace("criar.html"); });
+  if (!supa) return;
+  supa.auth.onAuthStateChange((evt) => { if (evt === "PASSWORD_RECOVERY") view("viewReset"); });
+  const recovering = /type=recovery/.test(location.hash + location.search);
+  if (recovering) { view("viewReset"); return; }
+  if (/[?&]out=1/.test(location.search)) {   // acabou de sair: garante que não há sessão e fica no login
+    try { await supa.auth.signOut({ scope: "local" }); } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+    return;
+  }
+  const { data: { session } } = await supa.auth.getSession();
+  if (session) location.replace("painel.html");
+})();
+</script>
+</body>
+</html>

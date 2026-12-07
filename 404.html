@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+<title>Página não encontrada — Selinho</title>
+<script>
+// Endereços digitados à mão (/Admin, /panel, /entrar…) levam para a página certa. Todas elas pedem login.
+(function () {
+  var parts = location.pathname.split("/").filter(Boolean);
+  var project = /\.github\.io$/.test(location.hostname) && parts.length > 0;
+  var base = project ? "/" + parts[0] + "/" : "/";
+  var last = (parts[parts.length - 1] || "").toLowerCase().replace(/\.html?$/, "");
+  var map = { panel: "painel.html", painel: "painel.html", dashboard: "painel.html", dono: "painel.html",
+    admin: "admin.html", administrador: "admin.html", login: "login.html", entrar: "login.html", signin: "login.html",
+    criar: "criar.html", cadastro: "criar.html", cadastrar: "criar.html", signup: "criar.html", register: "criar.html" };
+  window.__base = base;
+  if (map[last]) location.replace(base + map[last]);
+})();
+</script>
+<style>
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#EEF2FB;color:#0E1020;font:400 17px/1.5 system-ui,sans-serif;padding:24px}
+  @media (prefers-color-scheme:dark){body{background:#0E1020;color:#EEF2FB}}
+  main{max-width:420px} h1{font-size:30px;line-height:1.1;margin:0 0 8px} p{margin:0 0 20px;opacity:.75}
+  a{display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:999px;background:#3156E8;color:#fff;text-decoration:none;font-weight:700}
+  a.o{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #98A3CC}
+</style>
+</head>
+<body><main>
+  <h1>Página não encontrada</h1>
+  <p>O endereço não existe. Se você é dono de um negócio, entre pelo login.</p>
+  <a id="h" href="index.html">Ir para o início</a><a class="o" id="l" href="login.html">Entrar</a>
+  <script>document.getElementById("h").href=window.__base+"index.html";document.getElementById("l").href=window.__base+"login.html";</script>
+</main></body></html>

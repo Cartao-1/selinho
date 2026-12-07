@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234F86F7' d='M12 22C5 17.2 1.5 13.2 2.1 8.8 2.5 5.6 5 3.5 7.7 3.7c1.8.1 3.2 1 4.3 2.5 1.1-1.5 2.5-2.4 4.3-2.5 2.7-.2 5.2 1.9 5.6 5.1.6 4.4-2.9 8.4-9.9 13.2z'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Admin — Selinho</title>
+<meta name="theme-color" content="#EEF2FB" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<style id="authhide">html{visibility:hidden}</style>
+<script src="config.js"></script>
+<script src="client.js"></script>
+<script>if(typeof window.supa==="undefined"){window.supa=null;document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;z-index:9999;left:0;right:0;top:0;padding:12px 16px;background:#b3261e;color:#fff;font:600 14px system-ui;text-align:center";d.textContent="Faltam os arquivos config.js e client.js no site. Envie os dois para o GitHub, na mesma pasta.";document.body.appendChild(d)})}</script>
+<style>
+  :root { --paper:#EEF2FB; --ink:#0E1020; --muted:#5A6180; --line:#CBD3EA; --white:#fff; --cobalt:#3156E8; --ok:#1B7F4B; --warn:#9A6200; --bad:#B3261E; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#0E1020; --ink:#EEF2FB; --muted:#9AA3C7; --line:#2A3055; --white:#171A33; --cobalt:#6B87FF; --ok:#6FD6A0; --warn:#F2B84B; --bad:#FF8A80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:400 16px/1.5 'Figtree',system-ui,sans-serif; }
+  .wrap { width:min(960px,100% - 32px); margin:0 auto; padding:20px 0 64px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  h1 { font:800 28px 'Bricolage Grotesque',sans-serif; letter-spacing:-.02em; margin:0; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; }
+  button, .btn { font:600 14px 'Figtree',sans-serif; min-height:44px; padding:0 14px; border-radius:10px; border:1.5px solid var(--line); background:var(--white); color:var(--ink); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+  button:hover, .btn:hover { border-color:var(--cobalt); }
+  button.primary { background:var(--cobalt); color:#fff; border-color:var(--cobalt); }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:wait; }
+  :focus-visible { outline:3px solid var(--cobalt); outline-offset:2px; }
+  .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:18px; }
+  .stat { background:var(--white); border-radius:14px; padding:14px 16px; border:1px solid var(--line); }
+  .stat b { display:block; font:800 32px/1.1 'Bricolage Grotesque',sans-serif; }
+  .stat span { color:var(--muted); font-size:14px; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .filters button[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  input[type=search] { width:100%; min-height:48px; padding:0 14px; font:400 16px 'Figtree'; color:var(--ink); background:var(--white); border:1.5px solid var(--line); border-radius:12px; margin-bottom:12px; }
+  .list { display:grid; gap:12px; }
+  .shop { background:var(--white); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .shop-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .shop h2 { font:800 19px 'Bricolage Grotesque',sans-serif; margin:0; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  .email { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+  .badge { font-weight:600; font-size:13px; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .badge.ok { background:color-mix(in srgb,var(--ok) 15%,transparent); color:var(--ok); }
+  .badge.warn { background:color-mix(in srgb,var(--warn) 18%,transparent); color:var(--warn); }
+  .badge.bad { background:color-mix(in srgb,var(--bad) 14%,transparent); color:var(--bad); }
+  .meta { display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--muted); font-size:14px; margin:10px 0 12px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .contact { display:grid; gap:6px; margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:color-mix(in srgb,var(--cobalt) 6%,transparent); border:1px solid var(--line); }
+  .contact .row { display:flex; gap:4px 10px; flex-wrap:wrap; align-items:baseline; font-size:15px; }
+  .contact .k { color:var(--muted); font-size:13px; min-width:88px; }
+  .contact .v { overflow-wrap:anywhere; }
+  .contact a { color:var(--cobalt); font-weight:600; }
+  .missing { color:var(--bad); font-weight:600; }
+  .notice { background:color-mix(in srgb,var(--warn) 14%,transparent); color:var(--warn); border:1px solid var(--warn); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:14px; }
+  dialog { width:min(480px,100% - 24px); border:1px solid var(--line); border-radius:16px; padding:20px; background:var(--white); color:var(--ink); }
+  dialog::backdrop { background:rgba(14,16,32,.55); }
+  dialog h2 { font:800 20px 'Bricolage Grotesque',sans-serif; margin:0 0 14px; overflow-wrap:anywhere; }
+  dialog label { display:block; font-weight:600; font-size:14px; margin-bottom:12px; }
+  dialog input, dialog select, dialog textarea { display:block; width:100%; margin-top:6px; min-height:46px; padding:10px 12px; font:400 16px 'Figtree',sans-serif; color:var(--ink); background:var(--paper); border:1.5px solid var(--line); border-radius:10px; }
+  dialog textarea { min-height:84px; resize:vertical; }
+  .dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
+  .empty, .msg { text-align:center; color:var(--muted); padding:32px 8px; }
+  .msg.err { color:var(--bad); }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:12px 18px; border-radius:12px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90vw; }
+  #toast.on { opacity:1; }
+  .hidden { display:none !important; }
+  @media (min-width:700px) { .stats { grid-template-columns:repeat(4,1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lojas do Selinho</h1>
+    <div class="tools">
+      <button id="btnRefresh" type="button">Atualizar</button>
+      <button id="btnCsv" type="button">Baixar contatos (CSV)</button>
+      <a class="btn" href="painel.html">Meu painel</a>
+      <button id="btnOut" type="button">Sair</button>
+    </div>
+  </header>
+
+  <p class="msg" id="loading">Carregando…</p>
+  <p class="msg err hidden" id="error" role="alert"></p>
+
+  <div id="app" class="hidden">
+    <p class="notice hidden" id="contactNotice" role="alert">Nome, telefone e forma de pagamento ainda não estão ligados. Rode o arquivo <b>admin_contatos.sql</b> no Supabase (SQL Editor) e clique em Atualizar.</p>
+    <div class="stats">
+      <div class="stat"><b id="sActive">0</b><span>Ativas (pagando)</span></div>
+      <div class="stat"><b id="sTrial">0</b><span>Em teste grátis</span></div>
+      <div class="stat"><b id="sStopped">0</b><span>Paradas (vencidas)</span></div>
+      <div class="stat"><b id="sCustomers">0</b><span>Clientes cadastrados</span></div>
+    </div>
+    <p style="margin:0 0 10px"><button type="button" id="btnStale" style="border:1px solid #b3261e;color:#b3261e;background:transparent;border-radius:10px;padding:9px 12px;font:600 13px inherit;cursor:pointer">🗑️ Excluir lojas sem pagar há mais de 30 dias</button></p>
+    <div class="filters" role="group" aria-label="Filtrar lojas" id="filters">
+      <button type="button" data-f="all" aria-pressed="true">Todas</button>
+      <button type="button" data-f="active" aria-pressed="false">Ativas</button>
+      <button type="button" data-f="trial" aria-pressed="false">Em teste</button>
+      <button type="button" data-f="stopped" aria-pressed="false">Paradas</button>
+      <button type="button" data-f="soon" aria-pressed="false">Vencem em 5 dias</button>
+    </div>
+    <input type="search" id="q" placeholder="Buscar por loja, dono, telefone, e-mail ou endereço" aria-label="Buscar loja" />
+    <div class="list" id="list"></div>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dTitle">
+  <h2 id="dTitle">Contato</h2>
+  <label>Nome do dono
+    <input type="text" id="dName" maxlength="80" autocomplete="off" />
+  </label>
+  <label>Telefone / WhatsApp
+    <input type="tel" id="dPhone" maxlength="30" inputmode="tel" autocomplete="off" />
+  </label>
+  <label>Como paga
+    <select id="dPay">
+      <option value="">Não definido</option>
+      <option>Pix</option>
+      <option>Cartão de crédito</option>
+      <option>Boleto</option>
+      <option>Transferência</option>
+      <option>Dinheiro</option>
+      <option>Outro</option>
+    </select>
+  </label>
+  <label>Detalhe do pagamento
+    <input type="text" id="dPayNote" maxlength="120" placeholder="Ex: Pix todo dia 10" autocomplete="off" />
+  </label>
+  <label>Anotações
+    <textarea id="dNotes" maxlength="500" placeholder="Ex: se não atender, ligar para a sócia"></textarea>
+  </label>
+  <div class="dlg-actions">
+    <button type="button" id="dCancel">Cancelar</button>
+    <button type="button" class="primary" id="dSave">Salvar</button>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const DAY = 864e5;
+let SHOPS = [], FILTER = "all", CONTACTS = {}, CONTACTS_OK = false, EDITING = null;
+
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString("pt-BR") : "—"; }
+function fmtAgo(d) {
+  if (!d) return "nunca";
+  const days = Math.floor((Date.now() - new Date(d)) / DAY);
+  return days <= 0 ? "hoje" : days === 1 ? "ontem" : `há ${days} dias`;
+}
+
+function digits(v) { return String(v == null ? "" : v).replace(/\D/g, ""); }
+function waNumber(v) { let d = digits(v); if (d.length === 10 || d.length === 11) d = "55" + d; return d; }
+function fmtPhone(v) {
+  let d = digits(v); if (!d) return "";
+  if (d.length >= 12 && d.indexOf("55") === 0) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return String(v).trim();
+}
+// Nome/telefone/pagamento de uma loja: o que você editou aqui vale mais do que o cadastro da loja.
+function info(s) {
+  const c = CONTACTS[s.b_id] || {};
+  return { c, name: c.owner_name || c.owner_name_auto || "", phone: c.owner_phone || c.owner_phone_auto || "", payMethod: c.pay_method || "", payNote: c.pay_note || "", notes: c.notes || "" };
+}
+
+// Classifica a loja: kind = active | trial | stopped
+function classify(s) {
+  const now = Date.now();
+  if (s.b_status === "active") {
+    if (!s.b_paid_until) return { kind: "active", cls: "ok", label: "Ativa · sem vencimento", soon: false };
+    const left = Math.ceil((new Date(s.b_paid_until) - now) / DAY);
+    if (left > 0) return { kind: "active", cls: left <= 5 ? "warn" : "ok", label: left <= 5 ? `Vence em ${left} ${left === 1 ? "dia" : "dias"}` : `Ativa até ${fmtDate(s.b_paid_until)}`, soon: left <= 5 };
+    return { kind: "stopped", cls: "bad", label: `Venceu em ${fmtDate(s.b_paid_until)}`, soon: false };
+  }
+  if (s.b_status === "trial") {
+    const left = Math.ceil((new Date(s.b_trial_ends_at) - now) / DAY);
+    if (left > 0) return { kind: "trial", cls: "warn", label: `Teste: ${left} ${left === 1 ? "dia" : "dias"}`, soon: left <= 2 };
+    return { kind: "stopped", cls: "bad", label: "Teste acabou", soon: false };
+  }
+  return { kind: "stopped", cls: "bad", label: "Cancelada", soon: false };
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  let n = { active: 0, trial: 0, stopped: 0 }, customers = 0;
+  SHOPS.forEach((s) => { const c = classify(s); n[c.kind]++; customers += Number(s.b_customers) || 0; });
+  $("sActive").textContent = n.active; $("sTrial").textContent = n.trial; $("sStopped").textContent = n.stopped; $("sCustomers").textContent = customers;
+
+  const rows = SHOPS.filter((s) => {
+    const c = classify(s);
+    if (FILTER === "active" && c.kind !== "active") return false;
+    if (FILTER === "trial" && c.kind !== "trial") return false;
+    if (FILTER === "stopped" && c.kind !== "stopped") return false;
+    if (FILTER === "soon" && !(c.soon && c.kind === "active")) return false;
+    if (!q) return true;
+    const i = info(s), qd = digits(q);
+    return [s.b_name, s.owner_email, s.b_slug, i.name, i.phone, i.notes].some((x) => (x || "").toLowerCase().includes(q))
+      || (qd.length >= 3 && digits(i.phone).includes(qd));
+  });
+  if (!rows.length) { $("list").innerHTML = `<p class="empty">${SHOPS.length ? "Nenhuma loja nesse filtro." : "Ainda não há lojas cadastradas."}</p>`; return; }
+  $("list").innerHTML = rows.map((s) => {
+    const c = classify(s), id = esc(s.b_id), i = info(s);
+    const wa = waNumber(i.phone);
+    const emailHtml = s.owner_email ? `<a href="mailto:${esc(s.owner_email)}">${esc(s.owner_email)}</a>` : `<span class="missing">não informado</span>`;
+    const contactRows = CONTACTS_OK ? `
+        <div class="row"><span class="k">Dono</span><span class="v">${i.name ? esc(i.name) : `<span class="missing">não informado</span>`}</span></div>
+        <div class="row"><span class="k">Telefone</span><span class="v">${i.phone ? `<a href="tel:+${esc(wa)}">${esc(fmtPhone(i.phone))}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : `<span class="missing">não informado</span>`}</span></div>` : "";
+    const payRows = CONTACTS_OK ? `
+        <div class="row"><span class="k">Como paga</span><span class="v">${i.payMethod ? esc(i.payMethod) + (i.payNote ? " · " + esc(i.payNote) : "") : `<span class="missing">não definido</span>`}</span></div>
+        ${i.notes ? `<div class="row"><span class="k">Anotações</span><span class="v">${esc(i.notes)}</span></div>` : ""}` : "";
+    return `<article class="shop">
+      <div class="shop-top">
+        <h2>${esc(s.b_name)}</h2>
+        <span class="badge ${c.cls}">${esc(c.label)}</span>
+      </div>
+      <div class="contact">${contactRows}
+        <div class="row"><span class="k">E-mail</span><span class="v">${emailHtml}</span></div>${payRows}
+      </div>
+      <div class="meta">
+        <span>${Number(s.b_customers) || 0} clientes</span>
+        <span>Última atividade: ${esc(fmtAgo(s.b_last_activity))}</span>
+        <span>Criada em ${esc(fmtDate(s.b_created_at))}</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" data-a="activate" data-d="30" data-id="${id}">+30 dias</button>
+        <button type="button" data-a="activate" data-d="365" data-id="${id}">+1 ano</button>
+        <button type="button" data-a="trial" data-d="3" data-id="${id}">Teste +3 dias</button>
+        <button type="button" data-a="forever" data-id="${id}">Sem vencimento</button>
+        <button type="button" class="danger" data-a="cancel" data-id="${id}">Cancelar</button>
+        <button type="button" class="danger" data-a="delete" data-id="${id}">Excluir loja</button>
+        ${CONTACTS_OK ? `<button type="button" data-a="edit" data-id="${id}">Editar contato e pagamento</button>` : ""}
+        <a class="btn" href="cartao.html?s=${encodeURIComponent(s.b_slug)}" target="_blank" rel="noopener">Ver cartão</a>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+const ACTION_TEXT = {
+  activate: (d) => `Liberar +${d} dias de assinatura`,
+  trial: (d) => `Dar mais ${d} dias de teste grátis`,
+  forever: () => "Deixar sem vencimento",
+  cancel: () => "Cancelar (o cartão da loja sai do ar)",
+};
+$("list").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const shop = SHOPS.find((s) => s.b_id === b.dataset.id); if (!shop) return;
+  const a = b.dataset.a, d = Number(b.dataset.d) || 30;
+  if (a === "edit") return openEdit(shop);
+  if (a === "delete") return deleteShops([shop]);
+  if (!confirm(`${shop.b_name}\n\n${ACTION_TEXT[a](d)}?`)) return;
+  b.disabled = true;
+  const { error } = await supa.rpc("admin_set", { p_business: shop.b_id, p_action: a, p_days: d });
+  if (error) { b.disabled = false; return toast("Não foi possível salvar. Tente de novo."); }
+  toast("Salvo."); await load(false);
+});
+
+// Excluir lojas (clientes, pagamentos e o login) — não tem volta
+function shopExpiry(s) {
+  if (s.b_status === "active") return s.b_paid_until ? new Date(s.b_paid_until).getTime() : null;
+  const d = s.b_paid_until || s.b_trial_ends_at; return d ? new Date(d).getTime() : null;
+}
+async function deleteShops(list) {
+  if (!list.length) return toast("Nenhuma loja para excluir.");
+  const nomes = list.slice(0, 8).map((s) => "• " + s.b_name).join("\n") + (list.length > 8 ? `\n… e mais ${list.length - 8}` : "");
+  if (!confirm(`Excluir ${list.length} ${list.length === 1 ? "loja" : "lojas"} para sempre?\n\n${nomes}\n\nOs clientes, os selos e o login serão apagados. Não dá para desfazer.`)) return;
+  let fail = 0;
+  for (const s of list) {
+    const { error } = await supa.rpc("admin_delete_business", { p_business: s.b_id });
+    if (error) { fail++; console.error(error); }
+  }
+  toast(fail ? `${list.length - fail} excluída(s). ${fail} não deu(ram) certo.` : "Excluído.");
+  await load(false);
+}
+$("btnStale").addEventListener("click", () => {
+  const limit = Date.now() - 30 * 864e5;
+  deleteShops(SHOPS.filter((s) => { const t = shopExpiry(s); return t !== null && t < limit; }));
+});
+
+function openEdit(shop) {
+  EDITING = shop;
+  const c = info(shop).c;
+  $("dTitle").textContent = shop.b_name;
+  $("dName").value = c.owner_name || "";
+  $("dName").placeholder = c.owner_name_auto ? `Cadastro da loja: ${c.owner_name_auto}` : "Nome do dono";
+  $("dPhone").value = c.owner_phone || "";
+  $("dPhone").placeholder = c.owner_phone_auto ? `Cadastro da loja: ${fmtPhone(c.owner_phone_auto)}` : "(49) 99999-9999";
+  $("dPay").value = c.pay_method || "";
+  $("dPayNote").value = c.pay_note || "";
+  $("dNotes").value = c.notes || "";
+  $("dlg").showModal();
+}
+$("dCancel").addEventListener("click", () => $("dlg").close());
+$("dSave").addEventListener("click", async () => {
+  if (!EDITING) return;
+  const btn = $("dSave"); btn.disabled = true;
+  const { error } = await supa.rpc("admin_contact_set", {
+    p_business: String(EDITING.b_id),
+    p_owner_name: $("dName").value, p_phone: $("dPhone").value,
+    p_pay_method: $("dPay").value, p_pay_note: $("dPayNote").value, p_notes: $("dNotes").value,
+  });
+  btn.disabled = false;
+  if (error) return toast("Não foi possível salvar. Tente de novo.");
+  $("dlg").close(); toast("Salvo."); await load(false);
+});
+
+// Cópia dos contatos para guardar fora do sistema (abre no Excel / Planilhas).
+function csvCell(v) { let t = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
+$("btnCsv").addEventListener("click", () => {
+  const rows = [["Loja", "Dono", "Telefone", "E-mail", "Como paga", "Detalhe do pagamento", "Situação", "Anotações", "Cartão"]].concat(
+    SHOPS.map((s) => { const i = info(s), c = classify(s); return [s.b_name, i.name, fmtPhone(i.phone), s.owner_email, i.payMethod, i.payNote, c.label, i.notes, new URL("cartao.html?s=" + encodeURIComponent(s.b_slug), location.href).href]; }));
+  const blob = new Blob(["\ufeff" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "contatos-selinho-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+});
+
+$("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-f]"); if (!b) return;
+  FILTER = b.dataset.f;
+  $("filters").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+$("q").addEventListener("input", render);
+$("btnRefresh").addEventListener("click", () => load(true));
+$("btnOut").addEventListener("click", async () => {
+  try { await Promise.race([supa.auth.signOut({ scope: "local" }), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  try { Object.keys(localStorage).filter((k) => k.indexOf("sb-") === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  location.replace("login.html?out=1");
+});
+
+function showPage() { const e = document.getElementById("authhide"); if (e) e.remove(); }
+function fail(msg) { showPage(); $("loading").classList.add("hidden"); $("app").classList.add("hidden"); $("error").textContent = msg; $("error").classList.remove("hidden"); }
+async function load(showSpinner) {
+  if (!supa) return fail("O sistema ainda não foi configurado (config.js).");
+  if (showSpinner) { $("loading").classList.remove("hidden"); $("error").classList.add("hidden"); }
+  const [list, contacts] = await Promise.all([supa.rpc("admin_list"), supa.rpc("admin_contacts")]);
+  const { data, error } = list;
+  if (error) {
+    // Conta sem acesso de administrador: nada é mostrado, vai direto para o painel dela.
+    if (/forbidden|permission|not authorized|42501|PGRST30\d/i.test((error.message || "") + " " + (error.code || ""))) {
+      location.replace("painel.html"); return;
+    }
+    return fail("Não foi possível carregar agora. Verifique a conexão e tente de novo.");
+  }
+  SHOPS = data || [];
+  CONTACTS = {}; CONTACTS_OK = !contacts.error;
+  if (CONTACTS_OK) (contacts.data || []).forEach((c) => { CONTACTS[String(c.b_id)] = c; });
+  $("contactNotice").classList.toggle("hidden", CONTACTS_OK);
+  showPage();
+  $("loading").classList.add("hidden"); $("error").classList.add("hidden"); $("app").classList.remove("hidden");
+  render();
+}
+(async function init() {
+  if (!supa) return fail("O sistema ainda não foi configurado (config.js).");
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) { location.replace("login.html"); return; }
+  load(true);
+})();
+</script>
+</body>
+</html>
